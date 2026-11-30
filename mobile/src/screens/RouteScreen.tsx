@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { getNodeLabel } from '../algorithms/reverseDijkstra';
-import { FloorPlanMap } from '../components/FloorPlanMap';
+import { FloorPlanMap } from '../components/FloorMapPlan';
 import {
   EdgeState,
   NetworkXGraph,
