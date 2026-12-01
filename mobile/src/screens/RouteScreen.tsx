@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   pageContent: {
     padding: 16,
     gap: 14,
-    paddingBottom: 28,
+    paddingBottom: 48,
   },
   locationCard: {
     backgroundColor: '#FFFFFF',
