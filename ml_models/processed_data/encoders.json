@@ -1,0 +1,458 @@
+{
+  "n_rows_total": 10526,
+  "csv_files_merged": [
+    "2019_Bahar.csv",
+    "2019_Guz.csv",
+    "2021_Bahar.csv",
+    "2021_Guz.csv",
+    "2022_Bahar.csv",
+    "2022_Guz.csv",
+    "2022_Yaz.csv",
+    "2023_Bahar.csv",
+    "2023_Guz.csv",
+    "2024_Guz.csv"
+  ],
+  "feature_columns": [
+    "YIL",
+    "DONEM",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "DERSLIK",
+    "KAPASITE"
+  ],
+  "ohe_feature_columns": [
+    "YIL",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "KAPASITE",
+    "DONEM_Bahar",
+    "DONEM_Güz",
+    "DONEM_Yaz",
+    "DERSLIK_M 01",
+    "DERSLIK_M 101",
+    "DERSLIK_M 102",
+    "DERSLIK_M 103",
+    "DERSLIK_M 104",
+    "DERSLIK_M 105",
+    "DERSLIK_M 201",
+    "DERSLIK_M 202",
+    "DERSLIK_M 203",
+    "DERSLIK_M 204",
+    "DERSLIK_M 205",
+    "DERSLIK_M 206",
+    "DERSLIK_M 301",
+    "DERSLIK_M 302",
+    "DERSLIK_M 303",
+    "DERSLIK_M 304",
+    "DERSLIK_M 305",
+    "DERSLIK_M 306",
+    "DERSLIK_M 401",
+    "DERSLIK_M 402",
+    "DERSLIK_M 403",
+    "DERSLIK_M 404",
+    "DERSLIK_M 405",
+    "DERSLIK_M 406",
+    "DERSLIK_M 501",
+    "DERSLIK_M 502",
+    "DERSLIK_M 503",
+    "DERSLIK_M 504",
+    "DERSLIK_M 505",
+    "DERSLIK_M 506",
+    "DERSLIK_M 507",
+    "DERSLIK_M 508",
+    "DERSLIK_M 509",
+    "DERSLIK_M 510",
+    "DERSLIK_M 511"
+  ],
+  "target_column": "OGRENCI_MODEL",
+  "donem_to_id": {
+    "Bahar": 0,
+    "Güz": 1,
+    "Yaz": 2
+  },
+  "id_to_donem": {
+    "0": "Bahar",
+    "1": "Güz",
+    "2": "Yaz"
+  },
+  "derslik_to_id": {
+    "M 01": 0,
+    "M 101": 1,
+    "M 102": 2,
+    "M 103": 3,
+    "M 104": 4,
+    "M 105": 5,
+    "M 201": 6,
+    "M 202": 7,
+    "M 203": 8,
+    "M 204": 9,
+    "M 205": 10,
+    "M 206": 11,
+    "M 301": 12,
+    "M 302": 13,
+    "M 303": 14,
+    "M 304": 15,
+    "M 305": 16,
+    "M 306": 17,
+    "M 401": 18,
+    "M 402": 19,
+    "M 403": 20,
+    "M 404": 21,
+    "M 405": 22,
+    "M 406": 23,
+    "M 501": 24,
+    "M 502": 25,
+    "M 503": 26,
+    "M 504": 27,
+    "M 505": 28,
+    "M 506": 29,
+    "M 507": 30,
+    "M 508": 31,
+    "M 509": 32,
+    "M 510": 33,
+    "M 511": 34
+  },
+  "id_to_derslik": {
+    "0": "M 01",
+    "1": "M 101",
+    "2": "M 102",
+    "3": "M 103",
+    "4": "M 104",
+    "5": "M 105",
+    "6": "M 201",
+    "7": "M 202",
+    "8": "M 203",
+    "9": "M 204",
+    "10": "M 205",
+    "11": "M 206",
+    "12": "M 301",
+    "13": "M 302",
+    "14": "M 303",
+    "15": "M 304",
+    "16": "M 305",
+    "17": "M 306",
+    "18": "M 401",
+    "19": "M 402",
+    "20": "M 403",
+    "21": "M 404",
+    "22": "M 405",
+    "23": "M 406",
+    "24": "M 501",
+    "25": "M 502",
+    "26": "M 503",
+    "27": "M 504",
+    "28": "M 505",
+    "29": "M 506",
+    "30": "M 507",
+    "31": "M 508",
+    "32": "M 509",
+    "33": "M 510",
+    "34": "M 511"
+  },
+  "rooms": {
+    "M 01": {
+      "id": 0,
+      "node_id": "M01",
+      "kat": 0,
+      "kapasite": 105,
+      "kapasite_source": "csv"
+    },
+    "M 101": {
+      "id": 1,
+      "node_id": "M101",
+      "kat": 1,
+      "kapasite": 45,
+      "kapasite_source": "csv"
+    },
+    "M 102": {
+      "id": 2,
+      "node_id": "M102",
+      "kat": 1,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 103": {
+      "id": 3,
+      "node_id": "M103",
+      "kat": 1,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 104": {
+      "id": 4,
+      "node_id": "M104",
+      "kat": 1,
+      "kapasite": 48,
+      "kapasite_source": "architectural_floor_plan"
+    },
+    "M 105": {
+      "id": 5,
+      "node_id": "M105",
+      "kat": 1,
+      "kapasite": 48,
+      "kapasite_source": "architectural_floor_plan"
+    },
+    "M 201": {
+      "id": 6,
+      "node_id": "M201",
+      "kat": 2,
+      "kapasite": 45,
+      "kapasite_source": "csv"
+    },
+    "M 202": {
+      "id": 7,
+      "node_id": "M202",
+      "kat": 2,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 203": {
+      "id": 8,
+      "node_id": "M203",
+      "kat": 2,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 204": {
+      "id": 9,
+      "node_id": "M204",
+      "kat": 2,
+      "kapasite": 54,
+      "kapasite_source": "csv"
+    },
+    "M 205": {
+      "id": 10,
+      "node_id": "M205",
+      "kat": 2,
+      "kapasite": 36,
+      "kapasite_source": "csv"
+    },
+    "M 206": {
+      "id": 11,
+      "node_id": "M206",
+      "kat": 2,
+      "kapasite": 42,
+      "kapasite_source": "csv"
+    },
+    "M 301": {
+      "id": 12,
+      "node_id": "M301",
+      "kat": 3,
+      "kapasite": 44,
+      "kapasite_source": "csv"
+    },
+    "M 302": {
+      "id": 13,
+      "node_id": "M302",
+      "kat": 3,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 303": {
+      "id": 14,
+      "node_id": "M303",
+      "kat": 3,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 304": {
+      "id": 15,
+      "node_id": "M304",
+      "kat": 3,
+      "kapasite": 54,
+      "kapasite_source": "csv"
+    },
+    "M 305": {
+      "id": 16,
+      "node_id": "M305",
+      "kat": 3,
+      "kapasite": 36,
+      "kapasite_source": "csv"
+    },
+    "M 306": {
+      "id": 17,
+      "node_id": "M306",
+      "kat": 3,
+      "kapasite": 42,
+      "kapasite_source": "csv"
+    },
+    "M 401": {
+      "id": 18,
+      "node_id": "M401",
+      "kat": 4,
+      "kapasite": 44,
+      "kapasite_source": "csv"
+    },
+    "M 402": {
+      "id": 19,
+      "node_id": "M402",
+      "kat": 4,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 403": {
+      "id": 20,
+      "node_id": "M403",
+      "kat": 4,
+      "kapasite": 90,
+      "kapasite_source": "csv"
+    },
+    "M 404": {
+      "id": 21,
+      "node_id": "M404",
+      "kat": 4,
+      "kapasite": 54,
+      "kapasite_source": "csv"
+    },
+    "M 405": {
+      "id": 22,
+      "node_id": "M405",
+      "kat": 4,
+      "kapasite": 36,
+      "kapasite_source": "csv"
+    },
+    "M 406": {
+      "id": 23,
+      "node_id": "M406",
+      "kat": 4,
+      "kapasite": 42,
+      "kapasite_source": "csv"
+    },
+    "M 501": {
+      "id": 24,
+      "node_id": "M501",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "architectural_floor_plan"
+    },
+    "M 502": {
+      "id": 25,
+      "node_id": "M502",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 503": {
+      "id": 26,
+      "node_id": "M503",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 504": {
+      "id": 27,
+      "node_id": "M504",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 505": {
+      "id": 28,
+      "node_id": "M505",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 506": {
+      "id": 29,
+      "node_id": "M506",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 507": {
+      "id": 30,
+      "node_id": "M507",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 508": {
+      "id": 31,
+      "node_id": "M508",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 509": {
+      "id": 32,
+      "node_id": "M509",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 510": {
+      "id": 33,
+      "node_id": "M510",
+      "kat": 5,
+      "kapasite": 40,
+      "kapasite_source": "csv"
+    },
+    "M 511": {
+      "id": 34,
+      "node_id": "M511",
+      "kat": 5,
+      "kapasite": 20,
+      "kapasite_source": "csv"
+    }
+  },
+  "node_id_to_derslik": {
+    "M01": "M 01",
+    "M101": "M 101",
+    "M102": "M 102",
+    "M103": "M 103",
+    "M104": "M 104",
+    "M105": "M 105",
+    "M201": "M 201",
+    "M202": "M 202",
+    "M203": "M 203",
+    "M204": "M 204",
+    "M205": "M 205",
+    "M206": "M 206",
+    "M301": "M 301",
+    "M302": "M 302",
+    "M303": "M 303",
+    "M304": "M 304",
+    "M305": "M 305",
+    "M306": "M 306",
+    "M401": "M 401",
+    "M402": "M 402",
+    "M403": "M 403",
+    "M404": "M 404",
+    "M405": "M 405",
+    "M406": "M 406",
+    "M501": "M 501",
+    "M502": "M 502",
+    "M503": "M 503",
+    "M504": "M 504",
+    "M505": "M 505",
+    "M506": "M 506",
+    "M507": "M 507",
+    "M508": "M 508",
+    "M509": "M 509",
+    "M510": "M 510",
+    "M511": "M 511"
+  },
+  "splits": {
+    "random_80_20": {
+      "train_rows": 8420,
+      "test_rows": 2106,
+      "random_state": 42
+    },
+    "chronological": {
+      "train_years": [
+        2019,
+        2021,
+        2022,
+        2023
+      ],
+      "test_years": [
+        2024
+      ],
+      "train_rows": 9405,
+      "test_rows": 1121
+    }
+  }
+}

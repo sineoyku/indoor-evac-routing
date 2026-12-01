@@ -1,0 +1,395 @@
+{
+  "model_family": "Classical Regression (KNeighborsRegressor, SVR, Ridge, LinearRegression)",
+  "preprocessing": "One-Hot Encoded (43 features) + StandardScaler inside scikit-learn Pipeline",
+  "ohe_feature_columns": [
+    "YIL",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "KAPASITE",
+    "DONEM_Bahar",
+    "DONEM_Güz",
+    "DONEM_Yaz",
+    "DERSLIK_M 01",
+    "DERSLIK_M 101",
+    "DERSLIK_M 102",
+    "DERSLIK_M 103",
+    "DERSLIK_M 104",
+    "DERSLIK_M 105",
+    "DERSLIK_M 201",
+    "DERSLIK_M 202",
+    "DERSLIK_M 203",
+    "DERSLIK_M 204",
+    "DERSLIK_M 205",
+    "DERSLIK_M 206",
+    "DERSLIK_M 301",
+    "DERSLIK_M 302",
+    "DERSLIK_M 303",
+    "DERSLIK_M 304",
+    "DERSLIK_M 305",
+    "DERSLIK_M 306",
+    "DERSLIK_M 401",
+    "DERSLIK_M 402",
+    "DERSLIK_M 403",
+    "DERSLIK_M 404",
+    "DERSLIK_M 405",
+    "DERSLIK_M 406",
+    "DERSLIK_M 501",
+    "DERSLIK_M 502",
+    "DERSLIK_M 503",
+    "DERSLIK_M 504",
+    "DERSLIK_M 505",
+    "DERSLIK_M 506",
+    "DERSLIK_M 507",
+    "DERSLIK_M 508",
+    "DERSLIK_M 509",
+    "DERSLIK_M 510",
+    "DERSLIK_M 511"
+  ],
+  "target_column": "OGRENCI_MODEL",
+  "best_random_80_20_model": "knn",
+  "best_chronological_model": "knn",
+  "occupancy_json_model": "knn (chronological_2024)",
+  "models": {
+    "knn": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 81.0967,
+          "rmse": 9.0054,
+          "mae": 5.9431,
+          "r2": 0.8189,
+          "mape": 40.2794
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 7.3866,
+          "rmse": 10.9544
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 6.2337,
+          "rmse": 9.071
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 9.6786,
+        "best_params": {
+          "model__n_neighbors": 3,
+          "model__p": 1,
+          "model__weights": "distance"
+        },
+        "model_size_mb": 0.1312
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 206.2863,
+          "rmse": 14.3627,
+          "mae": 11.1317,
+          "r2": 0.5555,
+          "mape": 55.185
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 23.7543,
+          "rmse": 31.4277
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 10.9212,
+          "rmse": 14.0656
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 16.0321,
+        "best_params": {
+          "model__n_neighbors": 45,
+          "model__p": 1,
+          "model__weights": "uniform"
+        },
+        "model_size_mb": 0.1051
+      }
+    },
+    "svr": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 172.9963,
+          "rmse": 13.1528,
+          "mae": 9.769,
+          "r2": 0.6137,
+          "mape": 78.3623
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 12.0635,
+          "rmse": 16.349
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 9.8605,
+          "rmse": 13.1233
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 13.5946,
+        "best_params": {
+          "model__C": 50.0,
+          "model__epsilon": 2.0,
+          "model__gamma": 0.05
+        },
+        "model_size_mb": 0.1225
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 232.1509,
+          "rmse": 15.2365,
+          "mae": 11.5572,
+          "r2": 0.4998,
+          "mape": 53.041
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 27.3973,
+          "rmse": 36.6501
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 11.2099,
+          "rmse": 14.7973
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 17.2223,
+        "best_params": {
+          "model__C": 1.0,
+          "model__epsilon": 0.5,
+          "model__gamma": 0.01
+        },
+        "model_size_mb": 0.1129
+      }
+    },
+    "ridge": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 190.363,
+          "rmse": 13.7972,
+          "mae": 10.6468,
+          "r2": 0.575,
+          "mape": 87.4232
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 13.2581,
+          "rmse": 17.3535
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 10.7381,
+          "rmse": 13.7
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 14.1581,
+        "best_params": {
+          "model__alpha": 50.0
+        },
+        "model_size_mb": 0.0022
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 227.4474,
+          "rmse": 15.0814,
+          "mae": 11.5559,
+          "r2": 0.5099,
+          "mape": 52.0063
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 27.2656,
+          "rmse": 36.6502
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 11.3083,
+          "rmse": 14.7371
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 16.9102,
+        "best_params": {
+          "model__alpha": 1000.0
+        },
+        "model_size_mb": 0.0022
+      }
+    },
+    "linear_regression": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 190.4476,
+          "rmse": 13.8003,
+          "mae": 10.6498,
+          "r2": 0.5748,
+          "mape": 87.3207
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 13.2616,
+          "rmse": 17.3591
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 10.7415,
+          "rmse": 13.7014
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 14.1583,
+        "best_params": {
+          "model__fit_intercept": true
+        },
+        "model_size_mb": 0.0025
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 230.8879,
+          "rmse": 15.195,
+          "mae": 11.7502,
+          "r2": 0.5025,
+          "mape": 51.3965
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 28.1586,
+          "rmse": 37.8913
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 11.5138,
+          "rmse": 14.819
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 17.2819,
+        "best_params": {
+          "model__fit_intercept": true
+        },
+        "model_size_mb": 0.0025
+      }
+    }
+  },
+  "comparison_summary": {
+    "random_80_20": {
+      "baselines": {
+        "room_capacity_rmse": 28.8387,
+        "historical_mean_rmse": 16.543
+      },
+      "classical_models": {
+        "knn": {
+          "room_rmse": 9.0054,
+          "room_mae": 5.9431,
+          "room_r2": 0.8189,
+          "vs_room_capacity_rmse_delta": -19.8333,
+          "vs_historical_mean_rmse_delta": -7.5376
+        },
+        "svr": {
+          "room_rmse": 13.1528,
+          "room_mae": 9.769,
+          "room_r2": 0.6137,
+          "vs_room_capacity_rmse_delta": -15.6859,
+          "vs_historical_mean_rmse_delta": -3.3902
+        },
+        "ridge": {
+          "room_rmse": 13.7972,
+          "room_mae": 10.6468,
+          "room_r2": 0.575,
+          "vs_room_capacity_rmse_delta": -15.0415,
+          "vs_historical_mean_rmse_delta": -2.7458
+        },
+        "linear_regression": {
+          "room_rmse": 13.8003,
+          "room_mae": 10.6498,
+          "room_r2": 0.5748,
+          "vs_room_capacity_rmse_delta": -15.0384,
+          "vs_historical_mean_rmse_delta": -2.7427
+        }
+      },
+      "model_1_random_forest": {
+        "room_rmse": 10.7019,
+        "room_mae": 7.6659,
+        "room_r2": 0.7443
+      },
+      "model_2_gradient_boosting": {
+        "xgboost": {
+          "room_rmse": 10.864,
+          "room_mae": 7.5946,
+          "room_r2": 0.7365
+        },
+        "lightgbm": {
+          "room_rmse": 11.395,
+          "room_mae": 8.5028,
+          "room_r2": 0.7101
+        }
+      }
+    },
+    "chronological_2024": {
+      "baselines": {
+        "room_capacity_rmse": 27.0164,
+        "historical_mean_rmse": 16.5127
+      },
+      "classical_models": {
+        "knn": {
+          "room_rmse": 14.3627,
+          "room_mae": 11.1317,
+          "room_r2": 0.5555,
+          "vs_room_capacity_rmse_delta": -12.6537,
+          "vs_historical_mean_rmse_delta": -2.15
+        },
+        "svr": {
+          "room_rmse": 15.2365,
+          "room_mae": 11.5572,
+          "room_r2": 0.4998,
+          "vs_room_capacity_rmse_delta": -11.7799,
+          "vs_historical_mean_rmse_delta": -1.2762
+        },
+        "ridge": {
+          "room_rmse": 15.0814,
+          "room_mae": 11.5559,
+          "room_r2": 0.5099,
+          "vs_room_capacity_rmse_delta": -11.935,
+          "vs_historical_mean_rmse_delta": -1.4313
+        },
+        "linear_regression": {
+          "room_rmse": 15.195,
+          "room_mae": 11.7502,
+          "room_r2": 0.5025,
+          "vs_room_capacity_rmse_delta": -11.8214,
+          "vs_historical_mean_rmse_delta": -1.3177
+        }
+      },
+      "model_1_random_forest": {
+        "room_rmse": 14.5561,
+        "room_mae": 11.4139,
+        "room_r2": 0.5435
+      },
+      "model_2_gradient_boosting": {
+        "xgboost": {
+          "room_rmse": 14.5112,
+          "room_mae": 11.2927,
+          "room_r2": 0.5463
+        },
+        "lightgbm": {
+          "room_rmse": 14.5154,
+          "room_mae": 11.299,
+          "room_r2": 0.546
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "random_80_20": {
+    "room_capacity_baseline": {
+      "description": "Predicts full classroom capacity (KAPASITE) for every active session.",
+      "n_samples": 2106,
+      "room_level": {
+        "mse": 831.669,
+        "rmse": 28.8387,
+        "mae": 24.3129,
+        "r2": -0.8569,
+        "mape": 213.382
+      },
+      "floor_level": {
+        "n_groups": 1469,
+        "mae": 34.8407,
+        "rmse": 42.273
+      },
+      "peak_hour": {
+        "window": "10:20-14:30 (620-870 min)",
+        "n_samples": 991,
+        "mae": 23.7709,
+        "rmse": 28.1459
+      }
+    },
+    "historical_mean_baseline": {
+      "description": "Predicts training-set historical mean of OGRENCI_MODEL for (DERSLIK, GUN_NO, TIMESLOT_MIN) with hierarchical fallback to (DERSLIK, TIMESLOT_MIN) -> (DERSLIK) -> global train mean.",
+      "n_samples": 2106,
+      "room_level": {
+        "mse": 273.6713,
+        "rmse": 16.543,
+        "mae": 12.5082,
+        "r2": 0.389,
+        "mape": 92.6493
+      },
+      "floor_level": {
+        "n_groups": 1469,
+        "mae": 15.4688,
+        "rmse": 20.5957
+      },
+      "peak_hour": {
+        "window": "10:20-14:30 (620-870 min)",
+        "n_samples": 991,
+        "mae": 12.4932,
+        "rmse": 16.421
+      }
+    }
+  },
+  "chronological_2024": {
+    "room_capacity_baseline": {
+      "description": "Predicts full classroom capacity (KAPASITE) for every active session.",
+      "n_samples": 1121,
+      "room_level": {
+        "mse": 729.884,
+        "rmse": 27.0164,
+        "mae": 22.1873,
+        "r2": -0.5727,
+        "mape": 135.0667
+      },
+      "floor_level": {
+        "n_groups": 313,
+        "mae": 79.4633,
+        "rmse": 92.3286
+      },
+      "peak_hour": {
+        "window": "10:20-14:30 (620-870 min)",
+        "n_samples": 624,
+        "mae": 21.8462,
+        "rmse": 26.4927
+      }
+    },
+    "historical_mean_baseline": {
+      "description": "Predicts training-set historical mean of OGRENCI_MODEL for (DERSLIK, GUN_NO, TIMESLOT_MIN) with hierarchical fallback to (DERSLIK, TIMESLOT_MIN) -> (DERSLIK) -> global train mean.",
+      "n_samples": 1121,
+      "room_level": {
+        "mse": 272.6707,
+        "rmse": 16.5127,
+        "mae": 12.8679,
+        "r2": 0.4125,
+        "mape": 64.7736
+      },
+      "floor_level": {
+        "n_groups": 313,
+        "mae": 25.1898,
+        "rmse": 33.3131
+      },
+      "peak_hour": {
+        "window": "10:20-14:30 (620-870 min)",
+        "n_samples": 624,
+        "mae": 12.5125,
+        "rmse": 16.2729
+      }
+    }
+  }
+}

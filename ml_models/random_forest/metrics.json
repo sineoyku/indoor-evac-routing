@@ -1,0 +1,103 @@
+{
+  "model": "RandomForestRegressor",
+  "feature_columns": [
+    "YIL",
+    "DONEM",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "DERSLIK",
+    "KAPASITE"
+  ],
+  "target_column": "OGRENCI_MODEL",
+  "random_80_20": {
+    "n_samples": 2106,
+    "room_level": {
+      "mse": 114.5314,
+      "rmse": 10.7019,
+      "mae": 7.6659,
+      "r2": 0.7443,
+      "mape": 58.0537
+    },
+    "floor_level": {
+      "n_groups": 1469,
+      "mae": 9.42,
+      "rmse": 13.0739
+    },
+    "peak_hour": {
+      "window": "10:20-14:30 (620-870 min)",
+      "n_samples": 991,
+      "mae": 7.9648,
+      "rmse": 10.9794
+    },
+    "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+    "best_cv_rmse": 11.0563,
+    "best_params": {
+      "n_estimators": 500,
+      "min_samples_split": 5,
+      "min_samples_leaf": 1,
+      "max_features": 1.0,
+      "max_depth": 28
+    },
+    "model_size_mb": 28.954,
+    "feature_importances": {
+      "YIL": 0.0885,
+      "DONEM": 0.0287,
+      "GUN_NO": 0.0739,
+      "TIMESLOT_MIN": 0.0935,
+      "KAT": 0.0205,
+      "DERSLIK": 0.0696,
+      "KAPASITE": 0.6253
+    }
+  },
+  "chronological_2024": {
+    "n_samples": 1121,
+    "room_level": {
+      "mse": 211.8807,
+      "rmse": 14.5561,
+      "mae": 11.4139,
+      "r2": 0.5435,
+      "mape": 56.2249
+    },
+    "floor_level": {
+      "n_groups": 313,
+      "mae": 24.0387,
+      "rmse": 31.4955
+    },
+    "peak_hour": {
+      "window": "10:20-14:30 (620-870 min)",
+      "n_samples": 624,
+      "mae": 11.1645,
+      "rmse": 14.2734
+    },
+    "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+    "best_cv_rmse": 16.127,
+    "best_params": {
+      "n_estimators": 350,
+      "min_samples_split": 15,
+      "min_samples_leaf": 2,
+      "max_features": "log2",
+      "max_depth": 8
+    },
+    "model_size_mb": 2.013,
+    "feature_importances": {
+      "YIL": 0.0667,
+      "DONEM": 0.007,
+      "GUN_NO": 0.0122,
+      "TIMESLOT_MIN": 0.0431,
+      "KAT": 0.0887,
+      "DERSLIK": 0.1499,
+      "KAPASITE": 0.6324
+    }
+  },
+  "baseline_comparison": {
+    "random_80_20": {
+      "vs_room_capacity_rmse_delta": -18.1368,
+      "vs_historical_mean_rmse_delta": -5.8411
+    },
+    "chronological_2024": {
+      "vs_room_capacity_rmse_delta": -12.4603,
+      "vs_historical_mean_rmse_delta": -1.9566
+    }
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "model_family": "Neural & Tree Ensembles (MLPRegressor, ExtraTreesRegressor, HistGradientBoostingRegressor)",
+  "feature_columns": [
+    "YIL",
+    "DONEM",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "DERSLIK",
+    "KAPASITE"
+  ],
+  "ohe_feature_columns": [
+    "YIL",
+    "GUN_NO",
+    "TIMESLOT_MIN",
+    "KAT",
+    "KAPASITE",
+    "DONEM_Bahar",
+    "DONEM_Güz",
+    "DONEM_Yaz",
+    "DERSLIK_M 01",
+    "DERSLIK_M 101",
+    "DERSLIK_M 102",
+    "DERSLIK_M 103",
+    "DERSLIK_M 104",
+    "DERSLIK_M 105",
+    "DERSLIK_M 201",
+    "DERSLIK_M 202",
+    "DERSLIK_M 203",
+    "DERSLIK_M 204",
+    "DERSLIK_M 205",
+    "DERSLIK_M 206",
+    "DERSLIK_M 301",
+    "DERSLIK_M 302",
+    "DERSLIK_M 303",
+    "DERSLIK_M 304",
+    "DERSLIK_M 305",
+    "DERSLIK_M 306",
+    "DERSLIK_M 401",
+    "DERSLIK_M 402",
+    "DERSLIK_M 403",
+    "DERSLIK_M 404",
+    "DERSLIK_M 405",
+    "DERSLIK_M 406",
+    "DERSLIK_M 501",
+    "DERSLIK_M 502",
+    "DERSLIK_M 503",
+    "DERSLIK_M 504",
+    "DERSLIK_M 505",
+    "DERSLIK_M 506",
+    "DERSLIK_M 507",
+    "DERSLIK_M 508",
+    "DERSLIK_M 509",
+    "DERSLIK_M 510",
+    "DERSLIK_M 511"
+  ],
+  "histgb_categorical_features": [
+    "DONEM",
+    "GUN_NO",
+    "KAT",
+    "DERSLIK"
+  ],
+  "target_column": "OGRENCI_MODEL",
+  "best_random_80_20_model": "extratrees",
+  "best_chronological_model": "histgb",
+  "occupancy_json_model": "histgb (chronological_2024)",
+  "models": {
+    "mlp": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 111.3944,
+          "rmse": 10.5544,
+          "mae": 7.1498,
+          "r2": 0.7513,
+          "mape": 46.8033
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 8.8447,
+          "rmse": 12.9426
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 7.4597,
+          "rmse": 10.85
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 11.3217,
+        "best_params": {
+          "mlp__learning_rate_init": 0.001,
+          "mlp__hidden_layer_sizes": [
+            128,
+            64,
+            32
+          ],
+          "mlp__batch_size": 32,
+          "mlp__alpha": 0.01,
+          "mlp__activation": "tanh"
+        },
+        "model_size_mb": 0.3592
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 265.6405,
+          "rmse": 16.2985,
+          "mae": 12.8136,
+          "r2": 0.4276,
+          "mape": 60.0337
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 27.3593,
+          "rmse": 35.7284
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 11.9556,
+          "rmse": 15.2876
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 19.9306,
+        "best_params": {
+          "mlp__learning_rate_init": 0.01,
+          "mlp__hidden_layer_sizes": [
+            64,
+            32
+          ],
+          "mlp__batch_size": 32,
+          "mlp__alpha": 1.0,
+          "mlp__activation": "relu"
+        },
+        "model_size_mb": 0.1155
+      }
+    },
+    "extratrees": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 94.9772,
+          "rmse": 9.7456,
+          "mae": 6.7681,
+          "r2": 0.7879,
+          "mape": 47.5924
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 8.3702,
+          "rmse": 11.8663
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 7.106,
+          "rmse": 10.1535
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 10.2692,
+        "best_params": {
+          "n_estimators": 500,
+          "min_samples_split": 5,
+          "min_samples_leaf": 1,
+          "max_features": 1.0,
+          "max_depth": 28
+        },
+        "model_size_mb": 48.6532,
+        "feature_importances": {
+          "YIL": 0.0874,
+          "DONEM": 0.023,
+          "GUN_NO": 0.0798,
+          "TIMESLOT_MIN": 0.0876,
+          "KAT": 0.0414,
+          "DERSLIK": 0.0884,
+          "KAPASITE": 0.5924
+        }
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 204.735,
+          "rmse": 14.3086,
+          "mae": 11.1685,
+          "r2": 0.5589,
+          "mape": 56.0568
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 23.1771,
+          "rmse": 30.6241
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 10.9235,
+          "rmse": 14.0007
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 16.0029,
+        "best_params": {
+          "n_estimators": 500,
+          "min_samples_split": 20,
+          "min_samples_leaf": 6,
+          "max_features": "log2",
+          "max_depth": 8
+        },
+        "model_size_mb": 3.3625,
+        "feature_importances": {
+          "YIL": 0.0535,
+          "DONEM": 0.007,
+          "GUN_NO": 0.0072,
+          "TIMESLOT_MIN": 0.0222,
+          "KAT": 0.0969,
+          "DERSLIK": 0.1332,
+          "KAPASITE": 0.68
+        }
+      }
+    },
+    "histgb": {
+      "random_80_20": {
+        "n_samples": 2106,
+        "room_level": {
+          "mse": 114.1053,
+          "rmse": 10.682,
+          "mae": 7.7923,
+          "r2": 0.7452,
+          "mape": 55.2628
+        },
+        "floor_level": {
+          "n_groups": 1469,
+          "mae": 9.5531,
+          "rmse": 13.0226
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 991,
+          "mae": 8.2701,
+          "rmse": 11.2244
+        },
+        "cv_strategy": "KFold(n_splits=5, shuffle=True, random_state=42)",
+        "best_cv_rmse": 11.2467,
+        "best_params": {
+          "min_samples_leaf": 10,
+          "max_leaf_nodes": 127,
+          "max_iter": 500,
+          "max_depth": null,
+          "max_bins": 255,
+          "learning_rate": 0.05,
+          "l2_regularization": 0.1
+        },
+        "model_size_mb": 2.7727
+      },
+      "chronological_2024": {
+        "n_samples": 1121,
+        "room_level": {
+          "mse": 201.1076,
+          "rmse": 14.1812,
+          "mae": 11.2363,
+          "r2": 0.5667,
+          "mape": 55.797
+        },
+        "floor_level": {
+          "n_groups": 313,
+          "mae": 22.782,
+          "rmse": 29.8617
+        },
+        "peak_hour": {
+          "window": "10:20-14:30 (620-870 min)",
+          "n_samples": 624,
+          "mae": 10.9728,
+          "rmse": 13.8038
+        },
+        "cv_strategy": "GroupKFold(n_splits=4) grouped by YIL",
+        "best_cv_rmse": 16.2614,
+        "best_params": {
+          "min_samples_leaf": 10,
+          "max_leaf_nodes": 31,
+          "max_iter": 200,
+          "max_depth": 3,
+          "max_bins": 255,
+          "learning_rate": 0.02,
+          "l2_regularization": 0.1
+        },
+        "model_size_mb": 0.054
+      }
+    }
+  },
+  "baseline_comparison": {
+    "mlp": {
+      "random_80_20": {
+        "vs_room_capacity_rmse_delta": -18.2843,
+        "vs_historical_mean_rmse_delta": -5.9886
+      },
+      "chronological_2024": {
+        "vs_room_capacity_rmse_delta": -10.7179,
+        "vs_historical_mean_rmse_delta": -0.2142
+      }
+    },
+    "extratrees": {
+      "random_80_20": {
+        "vs_room_capacity_rmse_delta": -19.0931,
+        "vs_historical_mean_rmse_delta": -6.7974
+      },
+      "chronological_2024": {
+        "vs_room_capacity_rmse_delta": -12.7078,
+        "vs_historical_mean_rmse_delta": -2.2041
+      }
+    },
+    "histgb": {
+      "random_80_20": {
+        "vs_room_capacity_rmse_delta": -18.1567,
+        "vs_historical_mean_rmse_delta": -5.861
+      },
+      "chronological_2024": {
+        "vs_room_capacity_rmse_delta": -12.8352,
+        "vs_historical_mean_rmse_delta": -2.3315
+      }
+    }
+  }
+}

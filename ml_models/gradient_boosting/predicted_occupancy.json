@@ -1,0 +1,190 @@
+{
+  "building": "M",
+  "timestamp": "2024-10-22T10:20:00",
+  "model": "XGBRegressor",
+  "attendance_alpha": 0.7,
+  "source": "ml_model (sensor-free / prior)",
+  "query": {
+    "YIL": 2024,
+    "DONEM": "Güz",
+    "GUN_NO": 2,
+    "TIMESLOT_MIN": 620
+  },
+  "occupancy": {
+    "M01": {
+      "count": 41,
+      "raw_enrolled_pred": 58,
+      "confidence": 0.8899
+    },
+    "M101": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.915
+    },
+    "M102": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9017
+    },
+    "M103": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9017
+    },
+    "M104": {
+      "count": 18,
+      "raw_enrolled_pred": 26,
+      "confidence": 0.9175
+    },
+    "M105": {
+      "count": 18,
+      "raw_enrolled_pred": 26,
+      "confidence": 0.9175
+    },
+    "M201": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.915
+    },
+    "M202": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9017
+    },
+    "M203": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9017
+    },
+    "M204": {
+      "count": 21,
+      "raw_enrolled_pred": 30,
+      "confidence": 0.9294
+    },
+    "M205": {
+      "count": 14,
+      "raw_enrolled_pred": 20,
+      "confidence": 0.8968
+    },
+    "M206": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.9095
+    },
+    "M301": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.9113
+    },
+    "M302": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9026
+    },
+    "M303": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9026
+    },
+    "M304": {
+      "count": 21,
+      "raw_enrolled_pred": 30,
+      "confidence": 0.9311
+    },
+    "M305": {
+      "count": 14,
+      "raw_enrolled_pred": 20,
+      "confidence": 0.8968
+    },
+    "M306": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.9095
+    },
+    "M401": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.9113
+    },
+    "M402": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9026
+    },
+    "M403": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.9026
+    },
+    "M404": {
+      "count": 21,
+      "raw_enrolled_pred": 30,
+      "confidence": 0.9311
+    },
+    "M405": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8834
+    },
+    "M406": {
+      "count": 14,
+      "raw_enrolled_pred": 20,
+      "confidence": 0.8981
+    },
+    "M501": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M502": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M503": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M504": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M505": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M506": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M507": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M508": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M509": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M510": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.8921
+    },
+    "M511": {
+      "count": 10,
+      "raw_enrolled_pred": 15,
+      "confidence": 0.6785
+    }
+  }
+}
