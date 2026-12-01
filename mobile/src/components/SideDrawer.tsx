@@ -150,12 +150,20 @@ export function SideDrawer({
 
 const styles = StyleSheet.create({
   drawerOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     zIndex: 50,
     flexDirection: 'row',
   },
   drawerBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(17, 24, 39, 0.35)',
   },
   drawerContainer: {
