@@ -28,9 +28,8 @@ export interface LocalizationResult {
 
 const BACKEND_LOCALIZE_URL = 'http://10.0.2.2:8000/api/v1/localize';
 
-const KONTAKT_D00D = '0000d00d-0000-1000-8000-00805f9b34fb';
-const KONTAKT_FE6A = '0000fe6a-0000-1000-8000-00805f9b34fb';
-const EDDYSTONE_FEAA = '0000feaa-0000-1000-8000-00805f9b34fb';
+const KONTAKT_D00D_LONG = '0000d00d-0000-1000-8000-00805f9b34fb';
+const KONTAKT_FE6A_LONG = '0000fe6a-0000-1000-8000-00805f9b34fb';
 const KONTAKT_IBEACON_UUID = 'f7826da64fa24e988024bc5b71e0893e';
 
 export const BEACON_ROOM_MAP: Record<string, string> = {
@@ -97,8 +96,11 @@ function parseKontaktAdvertisement(
       normalized[k.toLowerCase()] = serviceData[k];
     });
 
-    if (normalized[KONTAKT_D00D]) {
-      const bytes = base64ToBytes(normalized[KONTAKT_D00D]);
+    const d00dPayload = normalized.d00d || normalized[KONTAKT_D00D_LONG];
+    const fe6aPayload = normalized.fe6a || normalized[KONTAKT_FE6A_LONG];
+
+    if (d00dPayload) {
+      const bytes = base64ToBytes(d00dPayload);
       isKontakt = true;
       frameType = 'D00D';
       if (bytes.length >= 4) {
@@ -107,17 +109,14 @@ function parseKontaktAdvertisement(
       if (bytes.length >= 7) {
         batteryPct = bytes[6];
       }
-    } else if (normalized[KONTAKT_FE6A]) {
-      const bytes = base64ToBytes(normalized[KONTAKT_FE6A]);
+    } else if (fe6aPayload) {
+      const bytes = base64ToBytes(fe6aPayload);
       isKontakt = true;
       frameType = 'FE6A';
       if (bytes.length >= 7 && bytes[0] === 0x02) {
         uniqueId = bytesToAscii(bytes.slice(6)) || null;
         batteryPct = bytes[4];
       }
-    } else if (normalized[EDDYSTONE_FEAA]) {
-      isKontakt = true;
-      frameType = 'EDDYSTONE';
     }
   }
 
@@ -237,10 +236,8 @@ export async function scanAllBleDevices(
 
       const tagKey =
         parsed.uniqueId ||
-        Object.keys(BEACON_ROOM_MAP).find(
-          (key) =>
-            rawName.toUpperCase().includes(key) ||
-            device.id.toUpperCase().includes(key)
+        Object.keys(BEACON_ROOM_MAP).find((key) =>
+          rawName.toUpperCase().includes(key)
         ) ||
         null;
 
