@@ -11,13 +11,18 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { computeReverseDijkstra } from './src/algorithms/reverseDijkstra';
 import { DRAWER_WIDTH, SideDrawer } from './src/components/SideDrawer';
 import floor1Data from './src/data/floor1Graph.json';
+import { BleTestScreen } from './src/screens/BleTestScreen';
 import { ReportScreen } from './src/screens/ReportScreen';
 import { RouteScreen } from './src/screens/RouteScreen';
 import { ShakingScreen } from './src/screens/ShakingScreen';
+import {
+  requestBlePermissions,
+  resolveUserLocation,
+} from './src/services/bleLocalizationService';
 import { checkNearbyEarthquake } from './src/services/earthquakeService';
 import {
   EdgeState,
@@ -88,6 +93,35 @@ export default function App() {
 
   const drawerAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const runBleCycle = async () => {
+      if (activeTab === 2) {
+        return;
+      }
+      const hasPermission = await requestBlePermissions();
+      if (!hasPermission || !isMounted) {
+        return;
+      }
+      const loc = await resolveUserLocation(isOffline, currentRoomId);
+      if (!isMounted) {
+        return;
+      }
+      if (loc.source !== 'manual-fallback') {
+        setCurrentRoomId(loc.roomId);
+      }
+    };
+
+    runBleCycle();
+    const bleInterval = setInterval(runBleCycle, 6000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(bleInterval);
+    };
+  }, [isOffline, currentRoomId, activeTab]);
 
   useEffect(() => {
     if (isOffline) {
@@ -175,130 +209,153 @@ export default function App() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="dark-content" />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={openDrawer}
-          style={styles.menuButton}
-          activeOpacity={0.7}>
-          <View style={styles.hamburgerLine} />
-          <View style={[styles.hamburgerLine, { width: 14 }]} />
-          <View style={styles.hamburgerLine} />
-        </TouchableOpacity>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={openDrawer}
+            style={styles.menuButton}
+            activeOpacity={0.7}>
+            <View style={styles.hamburgerLine} />
+            <View style={[styles.hamburgerLine, { width: 14 }]} />
+            <View style={styles.hamburgerLine} />
+          </TouchableOpacity>
 
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>M Block Evacuation</Text>
-          <Text style={styles.headerSubtitle}>
-            Izmir University of Economics
-          </Text>
-        </View>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>M Block Evacuation</Text>
+            <Text style={styles.headerSubtitle}>
+              Izmir University of Economics
+            </Text>
+          </View>
 
-        <View
-          style={[
-            styles.connectionPill,
-            isOffline ? styles.pillOffline : styles.pillOnline,
-          ]}>
           <View
             style={[
-              styles.statusDot,
-              { backgroundColor: isOffline ? '#D97706' : '#16A34A' },
-            ]}
-          />
-          <Text
-            style={[
-              styles.connectionText,
-              { color: isOffline ? '#B45309' : '#15803D' },
+              styles.connectionPill,
+              isOffline ? styles.pillOffline : styles.pillOnline,
             ]}>
-            {isOffline ? 'Offline' : 'Live'}
-          </Text>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isOffline ? '#D97706' : '#16A34A' },
+              ]}
+            />
+            <Text
+              style={[
+                styles.connectionText,
+                { color: isOffline ? '#B45309' : '#15803D' },
+              ]}>
+              {isOffline ? 'Offline' : 'Live'}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      {isShakingPhase ? (
-        <ShakingScreen
-          currentRoomId={currentRoomId}
-          onShakingStopped={() => setIsShakingPhase(false)}
-        />
-      ) : (
-        <ScrollView
-          ref={pagerRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={handlePagerScroll}
-          style={styles.pager}>
-          <RouteScreen
-            graph={GRAPH}
-            activeFloor={1}
+        {isShakingPhase ? (
+          <ShakingScreen
             currentRoomId={currentRoomId}
-            routeResult={routeResult}
-            edgeOverrides={edgeOverrides}
-            isOffline={isOffline}
-            onPressReportHint={() => handleTabPress(1)}
+            onShakingStopped={() => setIsShakingPhase(false)}
           />
+        ) : (
+          <ScrollView
+            ref={pagerRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={handlePagerScroll}
+            style={styles.pager}>
+            <RouteScreen
+              graph={GRAPH}
+              activeFloor={1}
+              currentRoomId={currentRoomId}
+              routeResult={routeResult}
+              edgeOverrides={edgeOverrides}
+              isOffline={isOffline}
+              onPressReportHint={() => handleTabPress(1)}
+            />
 
-          <ReportScreen
-            passages={passages}
-            onUpdatePassageState={updatePassageState}
-          />
-        </ScrollView>
-      )}
+            <ReportScreen
+              passages={passages}
+              onUpdatePassageState={updatePassageState}
+            />
 
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.tabItem}
-          onPress={() => handleTabPress(0)}
-          activeOpacity={0.8}>
-          <View
-            style={[
-              styles.tabIndicator,
-              activeTab === 0 && styles.tabIndicatorActive,
-            ]}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 0 && styles.tabLabelActive,
-            ]}>
-            Route Guidance
-          </Text>
-        </TouchableOpacity>
+            <BleTestScreen />
+          </ScrollView>
+        )}
 
-        <TouchableOpacity
-          style={styles.tabItem}
-          onPress={() => handleTabPress(1)}
-          activeOpacity={0.8}>
-          <View
-            style={[
-              styles.tabIndicator,
-              activeTab === 1 && styles.tabIndicatorActive,
-            ]}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 1 && styles.tabLabelActive,
-            ]}>
-            Report Passage
-          </Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={styles.tabItem}
+            onPress={() => handleTabPress(0)}
+            activeOpacity={0.8}>
+            <View
+              style={[
+                styles.tabIndicator,
+                activeTab === 0 && styles.tabIndicatorActive,
+              ]}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                activeTab === 0 && styles.tabLabelActive,
+              ]}>
+              Route
+            </Text>
+          </TouchableOpacity>
 
-      <SideDrawer
-        visible={drawerOpen}
-        drawerAnim={drawerAnim}
-        onClose={closeDrawer}
-        currentRoomId={currentRoomId}
-        onSelectRoom={setCurrentRoomId}
-        isOffline={isOffline}
-        onToggleOffline={setIsOffline}
-        isShakingPhase={isShakingPhase}
-        onToggleShaking={setIsShakingPhase}
-        seismicStatusText={seismicStatusText}
-      />
-    </SafeAreaView>
+          <TouchableOpacity
+            style={styles.tabItem}
+            onPress={() => handleTabPress(1)}
+            activeOpacity={0.8}>
+            <View
+              style={[
+                styles.tabIndicator,
+                activeTab === 1 && styles.tabIndicatorActive,
+              ]}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                activeTab === 1 && styles.tabLabelActive,
+              ]}>
+              Report
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.tabItem}
+            onPress={() => handleTabPress(2)}
+            activeOpacity={0.8}>
+            <View
+              style={[
+                styles.tabIndicator,
+                activeTab === 2 && styles.tabIndicatorActive,
+              ]}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                activeTab === 2 && styles.tabLabelActive,
+              ]}>
+              BLE Test
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <SideDrawer
+          visible={drawerOpen}
+          drawerAnim={drawerAnim}
+          onClose={closeDrawer}
+          currentRoomId={currentRoomId}
+          onSelectRoom={setCurrentRoomId}
+          isOffline={isOffline}
+          onToggleOffline={setIsOffline}
+          isShakingPhase={isShakingPhase}
+          onToggleShaking={setIsShakingPhase}
+          seismicStatusText={seismicStatusText}
+        />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
