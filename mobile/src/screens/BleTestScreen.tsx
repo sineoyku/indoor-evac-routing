@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -17,6 +18,19 @@ import {
 } from '../services/bleLocalizationService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+const TEST_LOCATIONS = [
+  'M101',
+  'M102',
+  'M103',
+  'M104',
+  'M105',
+  'Corridor_W',
+  'Corridor_C',
+  'Corridor_E',
+  'Stair_W',
+  'Stair_E',
+];
 
 function getSignalPercent(rssi: number): number {
   const clamped = Math.max(-100, Math.min(-40, rssi));
@@ -40,6 +54,8 @@ export function BleTestScreen() {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [autoScan, setAutoScan] = useState<boolean>(false);
   const [onlyMBlock, setOnlyMBlock] = useState<boolean>(false);
+  const [groundTruthRoom, setGroundTruthRoom] = useState<string>('M103');
+  const [spotNote, setSpotNote] = useState<string>('');
   const [lastScanTime, setLastScanTime] = useState<string>('Not scanned yet');
 
   const triggerScan = useCallback(async () => {
@@ -90,6 +106,8 @@ export function BleTestScreen() {
     const payload = {
       building: 'M_BLOCK',
       floor: 1,
+      ground_truth_room: groundTruthRoom,
+      spot_note: spotNote.trim() || null,
       scanned_at: new Date().toISOString(),
       device_count: visibleDevices.length,
       readings: visibleDevices.map((d) => ({
@@ -135,6 +153,39 @@ export function BleTestScreen() {
           Permissions: {permissionOk ? 'Granted' : 'Required'} • Last Scan:{' '}
           {lastScanTime}
         </Text>
+
+        <View style={styles.locationSelectorBox}>
+          <Text style={styles.selectorLabel}>
+            CURRENT TEST POSITION (GROUND TRUTH)
+          </Text>
+          <View style={styles.chipWrap}>
+            {TEST_LOCATIONS.map((loc) => {
+              const selected = groundTruthRoom === loc;
+              return (
+                <TouchableOpacity
+                  key={loc}
+                  style={[styles.locChip, selected && styles.locChipActive]}
+                  onPress={() => setGroundTruthRoom(loc)}
+                  activeOpacity={0.8}>
+                  <Text
+                    style={[
+                      styles.locChipText,
+                      selected && styles.locChipTextActive,
+                    ]}>
+                    {loc}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <TextInput
+            style={styles.noteInput}
+            value={spotNote}
+            onChangeText={setSpotNote}
+            placeholder="Optional spot note (e.g. Door, Center, Window)"
+            placeholderTextColor="#9CA3AF"
+          />
+        </View>
 
         <View style={styles.buttonRow}>
           <TouchableOpacity
@@ -200,12 +251,8 @@ export function BleTestScreen() {
           <Text style={styles.metricLabel}>Peak RSSI</Text>
         </View>
         <View style={styles.metricBox}>
-          <Text style={styles.metricValue}>
-            {visibleDevices[0]?.mappedRoomId ||
-              visibleDevices[0]?.matchedBeaconKey ||
-              '--'}
-          </Text>
-          <Text style={styles.metricLabel}>Nearest Tag</Text>
+          <Text style={styles.metricValue}>{groundTruthRoom}</Text>
+          <Text style={styles.metricLabel}>Tagged Spot</Text>
         </View>
       </View>
 
@@ -317,6 +364,54 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#4B5563',
     marginTop: 3,
+  },
+  locationSelectorBox: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    gap: 8,
+  },
+  selectorLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
+    letterSpacing: 0.4,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  locChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    backgroundColor: '#F9FAFB',
+  },
+  locChipActive: {
+    backgroundColor: '#111827',
+    borderColor: '#111827',
+  },
+  locChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  locChipTextActive: {
+    color: '#FFFFFF',
+  },
+  noteInput: {
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+    color: '#111827',
+    backgroundColor: '#F9FAFB',
   },
   buttonRow: {
     flexDirection: 'row',
