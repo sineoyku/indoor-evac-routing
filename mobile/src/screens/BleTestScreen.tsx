@@ -99,7 +99,7 @@ export function BleTestScreen() {
     if (!onlyMBlock) {
       return devices;
     }
-    return devices.filter((d) => d.matchedBeaconKey !== null);
+    return devices.filter((d) => d.isKontakt || d.matchedBeaconKey !== null);
   }, [devices, onlyMBlock]);
 
   const handleShareJson = async () => {
@@ -224,9 +224,9 @@ export function BleTestScreen() {
 
           <View style={styles.switchRow}>
             <View style={styles.switchTextWrap}>
-              <Text style={styles.switchLabel}>Filter M-Block IDs (B1–B5)</Text>
+              <Text style={styles.switchLabel}>Only Kontakt.io Beacons</Text>
               <Text style={styles.switchSub}>
-                Turn off to inspect raw unnamed ESP32 / test beacons
+                Hide surrounding phones, watches, and non-Kontakt BLE devices
               </Text>
             </View>
             <Switch
@@ -287,7 +287,9 @@ export function BleTestScreen() {
               </View>
 
               <Text style={styles.macText}>
-                MAC / UUID: {item.id} • Samples: {item.sampleCount}
+                {item.frameType ? `${item.frameType} • ` : ''}
+                {item.batteryPct !== null ? `Bat: %${item.batteryPct} • ` : ''}
+                ID: {item.id} • Samples: {item.sampleCount}
               </Text>
 
               <View style={styles.barTrack}>

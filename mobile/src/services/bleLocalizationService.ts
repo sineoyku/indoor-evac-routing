@@ -12,6 +12,9 @@ export interface RawBleDevice {
   rssi: number;
   matchedBeaconKey: string | null;
   mappedRoomId: string | null;
+  isKontakt: boolean;
+  batteryPct: number | null;
+  frameType: string | null;
   sampleCount: number;
   lastSeen: number;
 }
@@ -25,6 +28,11 @@ export interface LocalizationResult {
 
 const BACKEND_LOCALIZE_URL = 'http://10.0.2.2:8000/api/v1/localize';
 
+const KONTAKT_D00D = '0000d00d-0000-1000-8000-00805f9b34fb';
+const KONTAKT_FE6A = '0000fe6a-0000-1000-8000-00805f9b34fb';
+const EDDYSTONE_FEAA = '0000feaa-0000-1000-8000-00805f9b34fb';
+const KONTAKT_IBEACON_UUID = 'f7826da64fa24e988024bc5b71e0893e';
+
 export const BEACON_ROOM_MAP: Record<string, string> = {
   B1: 'M103',
   B2: 'M104',
@@ -32,6 +40,111 @@ export const BEACON_ROOM_MAP: Record<string, string> = {
   B4: 'M105',
   B5: 'M102',
 };
+
+const B64_CHARS =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function base64ToBytes(b64: string): number[] {
+  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
+  const bytes: number[] = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const c1 = B64_CHARS.indexOf(clean[i]);
+    const c2 = B64_CHARS.indexOf(clean[i + 1]);
+    const c3 = i + 2 < clean.length ? B64_CHARS.indexOf(clean[i + 2]) : -1;
+    const c4 = i + 3 < clean.length ? B64_CHARS.indexOf(clean[i + 3]) : -1;
+    if (c1 < 0 || c2 < 0) {
+      break;
+    }
+    bytes.push((c1 << 2) | (c2 >> 4));
+    if (c3 >= 0) {
+      bytes.push(((c2 & 15) << 4) | (c3 >> 2));
+    }
+    if (c4 >= 0) {
+      bytes.push(((c3 & 3) << 6) | c4);
+    }
+  }
+  return bytes;
+}
+
+function bytesToAscii(bytes: number[]): string {
+  return bytes
+    .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ''))
+    .join('');
+}
+
+function bytesToHex(bytes: number[]): string {
+  return bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parseKontaktAdvertisement(
+  serviceData: Record<string, string> | null,
+  manufacturerDataB64: string | null,
+  rawName: string
+): {
+  isKontakt: boolean;
+  uniqueId: string | null;
+  batteryPct: number | null;
+  frameType: string | null;
+} {
+  let isKontakt = rawName.toLowerCase().startsWith('kontakt');
+  let uniqueId: string | null = null;
+  let batteryPct: number | null = null;
+  let frameType: string | null = null;
+
+  if (serviceData) {
+    const normalized: Record<string, string> = {};
+    Object.keys(serviceData).forEach((k) => {
+      normalized[k.toLowerCase()] = serviceData[k];
+    });
+
+    if (normalized[KONTAKT_D00D]) {
+      const bytes = base64ToBytes(normalized[KONTAKT_D00D]);
+      isKontakt = true;
+      frameType = 'D00D';
+      if (bytes.length >= 4) {
+        uniqueId = bytesToAscii(bytes.slice(0, 4)) || null;
+      }
+      if (bytes.length >= 7) {
+        batteryPct = bytes[6];
+      }
+    } else if (normalized[KONTAKT_FE6A]) {
+      const bytes = base64ToBytes(normalized[KONTAKT_FE6A]);
+      isKontakt = true;
+      frameType = 'FE6A';
+      if (bytes.length >= 7 && bytes[0] === 0x02) {
+        uniqueId = bytesToAscii(bytes.slice(6)) || null;
+        batteryPct = bytes[4];
+      }
+    } else if (normalized[EDDYSTONE_FEAA]) {
+      isKontakt = true;
+      frameType = 'EDDYSTONE';
+    }
+  }
+
+  if (manufacturerDataB64) {
+    const mBytes = base64ToBytes(manufacturerDataB64);
+    if (
+      mBytes.length >= 25 &&
+      mBytes[0] === 0x4c &&
+      mBytes[1] === 0x00 &&
+      mBytes[2] === 0x02 &&
+      mBytes[3] === 0x15
+    ) {
+      const uuidHex = bytesToHex(mBytes.slice(4, 20));
+      if (uuidHex === KONTAKT_IBEACON_UUID) {
+        isKontakt = true;
+        frameType = frameType || 'iBeacon';
+        const major = (mBytes[20] << 8) | mBytes[21];
+        const minor = (mBytes[22] << 8) | mBytes[23];
+        if (!uniqueId) {
+          uniqueId = `iB:${major}-${minor}`;
+        }
+      }
+    }
+  }
+
+  return { isKontakt, uniqueId, batteryPct, frameType };
+}
 
 let bleManager: BleManager | null = null;
 
@@ -103,6 +216,9 @@ export async function scanAllBleDevices(
       name: string;
       rssiList: number[];
       matchedBeaconKey: string | null;
+      isKontakt: boolean;
+      batteryPct: number | null;
+      frameType: string | null;
       lastSeen: number;
     }
   >();
@@ -113,26 +229,47 @@ export async function scanAllBleDevices(
         return;
       }
       const rawName = (device.name || device.localName || '').trim();
-      const matchedKey =
+      const parsed = parseKontaktAdvertisement(
+        device.serviceData,
+        device.manufacturerData,
+        rawName
+      );
+
+      const tagKey =
+        parsed.uniqueId ||
         Object.keys(BEACON_ROOM_MAP).find(
           (key) =>
             rawName.toUpperCase().includes(key) ||
             device.id.toUpperCase().includes(key)
-        ) || null;
+        ) ||
+        null;
 
       const existing = deviceMap.get(device.id);
       if (existing) {
         existing.rssiList.push(device.rssi);
         existing.lastSeen = Date.now();
-        if (!existing.name && rawName) {
-          existing.name = rawName;
+        if (parsed.isKontakt) {
+          existing.isKontakt = true;
+        }
+        if (parsed.uniqueId) {
+          existing.matchedBeaconKey = parsed.uniqueId;
+          existing.name = parsed.uniqueId;
+        }
+        if (parsed.batteryPct !== null) {
+          existing.batteryPct = parsed.batteryPct;
+        }
+        if (parsed.frameType) {
+          existing.frameType = parsed.frameType;
         }
       } else {
         deviceMap.set(device.id, {
           id: device.id,
-          name: rawName || 'Unnamed BLE Device',
+          name: parsed.uniqueId || rawName || 'Unnamed BLE Device',
           rssiList: [device.rssi],
-          matchedBeaconKey: matchedKey,
+          matchedBeaconKey: tagKey,
+          isKontakt: parsed.isKontakt,
+          batteryPct: parsed.batteryPct,
+          frameType: parsed.frameType,
           lastSeen: Date.now(),
         });
       }
@@ -151,8 +288,11 @@ export async function scanAllBleDevices(
           rssi: avgRssi,
           matchedBeaconKey: entry.matchedBeaconKey,
           mappedRoomId: entry.matchedBeaconKey
-            ? BEACON_ROOM_MAP[entry.matchedBeaconKey]
+            ? BEACON_ROOM_MAP[entry.matchedBeaconKey] || null
             : null,
+          isKontakt: entry.isKontakt,
+          batteryPct: entry.batteryPct,
+          frameType: entry.frameType,
           sampleCount: entry.rssiList.length,
           lastSeen: entry.lastSeen,
         });
@@ -168,9 +308,9 @@ export async function scanBleBeacons(
 ): Promise<BeaconReading[]> {
   const allDevices = await scanAllBleDevices(durationMs);
   return allDevices
-    .filter((d) => d.matchedBeaconKey !== null)
+    .filter((d) => d.isKontakt || d.matchedBeaconKey !== null)
     .map((d) => ({
-      beaconId: d.matchedBeaconKey as string,
+      beaconId: d.matchedBeaconKey || d.id,
       rssi: d.rssi,
     }));
 }
