@@ -1,0 +1,197 @@
+{
+  "building": "M",
+  "year": 2026,
+  "base_year": 2024,
+  "timestamp": "2026-10-20T10:20:00",
+  "model": "KNeighborsRegressor (Trend-Adjusted, chronological_2024)",
+  "annual_growth_rate": 0.047,
+  "growth_multiplier": 1.0962,
+  "attendance_alpha": 0.7,
+  "source": "ml_model (trend-adjusted KNN, sensor-free / prior)",
+  "query": {
+    "YIL": 2026,
+    "DONEM": "Güz",
+    "GUN_NO": 1,
+    "TIMESLOT_MIN": 620
+  },
+  "total_predicted_students": 837,
+  "total_raw_enrolled": 1193,
+  "total_building_capacity": 1915,
+  "occupancy": {
+    "M01": {
+      "count": 63,
+      "raw_enrolled_pred": 90,
+      "confidence": 0.7877
+    },
+    "M101": {
+      "count": 21,
+      "raw_enrolled_pred": 30,
+      "confidence": 0.7356
+    },
+    "M102": {
+      "count": 48,
+      "raw_enrolled_pred": 68,
+      "confidence": 0.8216
+    },
+    "M103": {
+      "count": 41,
+      "raw_enrolled_pred": 58,
+      "confidence": 0.717
+    },
+    "M104": {
+      "count": 19,
+      "raw_enrolled_pred": 27,
+      "confidence": 0.7804
+    },
+    "M105": {
+      "count": 27,
+      "raw_enrolled_pred": 38,
+      "confidence": 0.7362
+    },
+    "M201": {
+      "count": 19,
+      "raw_enrolled_pred": 27,
+      "confidence": 0.7064
+    },
+    "M202": {
+      "count": 39,
+      "raw_enrolled_pred": 56,
+      "confidence": 0.8387
+    },
+    "M203": {
+      "count": 43,
+      "raw_enrolled_pred": 61,
+      "confidence": 0.7296
+    },
+    "M204": {
+      "count": 27,
+      "raw_enrolled_pred": 39,
+      "confidence": 0.673
+    },
+    "M205": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.7453
+    },
+    "M206": {
+      "count": 17,
+      "raw_enrolled_pred": 24,
+      "confidence": 0.7729
+    },
+    "M301": {
+      "count": 17,
+      "raw_enrolled_pred": 24,
+      "confidence": 0.7099
+    },
+    "M302": {
+      "count": 41,
+      "raw_enrolled_pred": 59,
+      "confidence": 0.7031
+    },
+    "M303": {
+      "count": 50,
+      "raw_enrolled_pred": 72,
+      "confidence": 0.7518
+    },
+    "M304": {
+      "count": 26,
+      "raw_enrolled_pred": 37,
+      "confidence": 0.7575
+    },
+    "M305": {
+      "count": 13,
+      "raw_enrolled_pred": 18,
+      "confidence": 0.7255
+    },
+    "M306": {
+      "count": 17,
+      "raw_enrolled_pred": 24,
+      "confidence": 0.7098
+    },
+    "M401": {
+      "count": 19,
+      "raw_enrolled_pred": 27,
+      "confidence": 0.7045
+    },
+    "M402": {
+      "count": 42,
+      "raw_enrolled_pred": 60,
+      "confidence": 0.7437
+    },
+    "M403": {
+      "count": 38,
+      "raw_enrolled_pred": 54,
+      "confidence": 0.7772
+    },
+    "M404": {
+      "count": 27,
+      "raw_enrolled_pred": 39,
+      "confidence": 0.6941
+    },
+    "M405": {
+      "count": 13,
+      "raw_enrolled_pred": 19,
+      "confidence": 0.727
+    },
+    "M406": {
+      "count": 14,
+      "raw_enrolled_pred": 20,
+      "confidence": 0.7636
+    },
+    "M501": {
+      "count": 13,
+      "raw_enrolled_pred": 18,
+      "confidence": 0.8008
+    },
+    "M502": {
+      "count": 12,
+      "raw_enrolled_pred": 17,
+      "confidence": 0.7249
+    },
+    "M503": {
+      "count": 16,
+      "raw_enrolled_pred": 23,
+      "confidence": 0.7739
+    },
+    "M504": {
+      "count": 10,
+      "raw_enrolled_pred": 15,
+      "confidence": 0.7411
+    },
+    "M505": {
+      "count": 15,
+      "raw_enrolled_pred": 21,
+      "confidence": 0.7602
+    },
+    "M506": {
+      "count": 15,
+      "raw_enrolled_pred": 21,
+      "confidence": 0.718
+    },
+    "M507": {
+      "count": 15,
+      "raw_enrolled_pred": 21,
+      "confidence": 0.7025
+    },
+    "M508": {
+      "count": 12,
+      "raw_enrolled_pred": 17,
+      "confidence": 0.7053
+    },
+    "M509": {
+      "count": 15,
+      "raw_enrolled_pred": 22,
+      "confidence": 0.6733
+    },
+    "M510": {
+      "count": 13,
+      "raw_enrolled_pred": 18,
+      "confidence": 0.6875
+    },
+    "M511": {
+      "count": 7,
+      "raw_enrolled_pred": 10,
+      "confidence": 0.6918
+    }
+  }
+}

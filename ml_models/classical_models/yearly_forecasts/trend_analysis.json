@@ -1,0 +1,69 @@
+{
+  "n_total_records": 10526,
+  "yearly_stats": {
+    "2019": {
+      "n_sessions": 2348,
+      "mean_enrolled": 37.1282,
+      "mean_capacity": 55.5013,
+      "mean_fill_rate": 0.6465,
+      "weighted_fill_rate": 0.669
+    },
+    "2021": {
+      "n_sessions": 2114,
+      "mean_enrolled": 25.2233,
+      "mean_capacity": 57.2242,
+      "mean_fill_rate": 0.4319,
+      "weighted_fill_rate": 0.4408
+    },
+    "2022": {
+      "n_sessions": 2514,
+      "mean_enrolled": 32.1889,
+      "mean_capacity": 56.5887,
+      "mean_fill_rate": 0.5444,
+      "weighted_fill_rate": 0.5688
+    },
+    "2023": {
+      "n_sessions": 2429,
+      "mean_enrolled": 32.506,
+      "mean_capacity": 57.7061,
+      "mean_fill_rate": 0.5204,
+      "weighted_fill_rate": 0.5633
+    },
+    "2024": {
+      "n_sessions": 1121,
+      "mean_enrolled": 36.7475,
+      "mean_capacity": 58.9349,
+      "mean_fill_rate": 0.6098,
+      "weighted_fill_rate": 0.6235
+    }
+  },
+  "pandemic_anomaly_2021": {
+    "year": 2021,
+    "mean_enrolled_vs_2019_pct": -32.06,
+    "weighted_fill_vs_2019_pct": -34.11,
+    "note": "2021 yılında pandemi/hibrit eğitim kısıtları nedeniyle ortalama doluluk 2019'a göre keskin düşüş göstermiştir; uzun vadeli büyüme hesabında istisna olarak dışlanmıştır."
+  },
+  "cagr_metrics": {
+    "overall_2019_2024_mean_enrolled": -0.0021,
+    "overall_2019_2024_mean_fill_rate": -0.0116,
+    "post_pandemic_2022_2024_mean_enrolled": 0.0685,
+    "post_pandemic_2022_2024_mean_fill_rate": 0.0584,
+    "post_pandemic_2022_2024_weighted_fill_rate": 0.047
+  },
+  "recommended_annual_growth_rate": 0.047,
+  "selection_rationale": "2022–2024 pandemi sonrası normalleşme dönemindeki kapasite-ağırlıklı doluluk oranı yıllık bileşik büyüme oranı (CAGR) kullanılmıştır; bu değer hem derslik kapasite karmasındaki kaymaları kontrol eder hem de gerçekçi %2–%6 büyüme bandında yer alır.",
+  "applied_annual_growth_rate": 0.047,
+  "applied_attendance_alpha": 0.7,
+  "scenario": {
+    "DONEM": "Güz",
+    "GUN_NO": 1,
+    "TIMESLOT_MIN": 620,
+    "label": "Pazartesi 10:20 (Güz)"
+  },
+  "verification": {
+    "all_rooms_within_capacity": true,
+    "forecast_2026_differs_from_2027": true,
+    "total_2026": 837,
+    "total_2027": 873
+  }
+}

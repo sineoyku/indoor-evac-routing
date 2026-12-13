@@ -29,7 +29,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 
-# Yollar
+# Yollar (Tamamen ml_models içinde bağımsız çalışır)
 ML_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = ML_DIR.parent
 DATA_CSV_DIR = ML_DIR / "raw_data_csv" if (ML_DIR / "raw_data_csv").exists() else PROJECT_ROOT / "Data Csv"
