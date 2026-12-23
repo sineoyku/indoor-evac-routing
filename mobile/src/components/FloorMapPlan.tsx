@@ -7,7 +7,7 @@ import Svg, {
   Rect,
   Text as SvgText,
 } from 'react-native-svg';
-import { EdgeState, NetworkXGraph } from '../types/evacuation';
+import { EdgeState, NetworkXGraph, NetworkXNode } from '../types/evacuation';
 
 interface FloorPlanMapProps {
   graph: NetworkXGraph;
@@ -17,116 +17,41 @@ interface FloorPlanMapProps {
   edgeOverrides: Record<string, EdgeState>;
 }
 
-interface RoomGeometry {
-  id: string;
-  label: string;
-  x1: number;
-  x2: number;
-  y1: number;
-  y2: number;
-  doorX?: number;
-  doorY?: number;
-  kind: 'room' | 'stair' | 'elevator';
-}
-
-const ARCHITECTURAL_ROOMS: RoomGeometry[] = [
-  {
-    id: 'S_small_F1',
-    label: 'WEST\nSTAIR',
-    x1: 0.5,
-    x2: 5.5,
-    y1: 11.5,
-    y2: 19.2,
-    kind: 'stair',
-  },
-  {
-    id: 'M103',
-    label: 'M103',
-    x1: 6.0,
-    x2: 16.0,
-    y1: 11.0,
-    y2: 19.2,
-    doorX: 11.0,
-    doorY: 11.0,
-    kind: 'room',
-  },
-  {
-    id: 'M102',
-    label: 'M102',
-    x1: 16.0,
-    x2: 26.0,
-    y1: 11.0,
-    y2: 19.2,
-    doorX: 21.5,
-    doorY: 11.0,
-    kind: 'room',
-  },
-  {
-    id: 'M101',
-    label: 'M101',
-    x1: 26.0,
-    x2: 34.0,
-    y1: 11.0,
-    y2: 19.2,
-    doorX: 30.0,
-    doorY: 11.0,
-    kind: 'room',
-  },
-  {
-    id: 'S_big_F1',
-    label: 'EAST\nSTAIR',
-    x1: 34.5,
-    x2: 39.5,
-    y1: 11.5,
-    y2: 19.2,
-    kind: 'stair',
-  },
-  {
-    id: 'M104',
-    label: 'M104',
-    x1: 6.0,
-    x2: 18.2,
-    y1: 0.8,
-    y2: 9.0,
-    doorX: 12.0,
-    doorY: 9.0,
-    kind: 'room',
-  },
-  {
-    id: 'M105',
-    label: 'M105',
-    x1: 21.8,
-    x2: 33.5,
-    y1: 0.8,
-    y2: 9.0,
-    doorX: 27.5,
-    doorY: 9.0,
-    kind: 'room',
-  },
-  {
-    id: 'Elev_F1',
-    label: 'ELEV',
-    x1: 34.5,
-    x2: 39.5,
-    y1: 4.5,
-    y2: 8.8,
-    kind: 'elevator',
-  },
-];
-
 const VIEW_WIDTH = 340;
-const VIEW_HEIGHT = 210;
-const SCALE_X = 8.1;
-const SCALE_Y = 9.4;
-const OFFSET_X = 8;
-const OFFSET_Y = 192;
+const VIEW_HEIGHT = 445;
+const PAD_X = 14;
+const PAD_TOP = 20;
+const PAD_BOTTOM = 12;
 
-function toSvgX(x: number): number {
-  return OFFSET_X + x * SCALE_X;
-}
-
-function toSvgY(y: number): number {
-  return OFFSET_Y - y * SCALE_Y;
+function getShortDisplayLines(node: NetworkXNode): string[] {
+  if (node.type === 'stair') {
+    if (node.id.startsWith('S_north')) {
+      return ['NORTH', 'STAIR'];
+    }
+    if (node.id.startsWith('S_south')) {
+      return ['SOUTH', 'STAIR'];
+    }
+    return ['STAIR', `F${node.floor}`];
+  }
+  if (node.type === 'elevator') {
+    return ['ELEV'];
+  }
+  if (node.type === 'exit') {
+    if (node.id === 'EXIT_MAIN') {
+      return ['MAIN', 'EXIT'];
+    }
+    if (node.id === 'EXIT_NORTH') {
+      return ['NORTH', 'EXIT'];
+    }
+    if (node.id === 'EXIT_SOUTH') {
+      return ['SOUTH', 'EXIT'];
+    }
+    return [node.id.replace('_', ' ')];
+  }
+  if (node.id === 'M01') {
+    return ['M01', 'AMPHI'];
+  }
+  return [node.id];
 }
 
 export function FloorPlanMap({
@@ -137,12 +62,57 @@ export function FloorPlanMap({
   edgeOverrides,
 }: FloorPlanMapProps) {
   const nodeMap = useMemo(() => {
-    const map = new Map<string, { x: number; y: number; floor: number }>();
+    const map = new Map<string, NetworkXNode>();
     graph.nodes.forEach((n) => {
-      map.set(n.id, { x: n.x, y: n.y, floor: n.floor });
+      map.set(n.id, n);
     });
     return map;
   }, [graph]);
+
+  // Compute consistent world coordinate bounds across the entire building
+  const bounds = useMemo(() => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    graph.nodes.forEach((n) => {
+      if (n.box && n.box.length === 4) {
+        minX = Math.min(minX, n.box[0]);
+        maxX = Math.max(maxX, n.box[2]);
+        minY = Math.min(minY, n.box[1]);
+        maxY = Math.max(maxY, n.box[3]);
+      } else {
+        minX = Math.min(minX, n.x);
+        maxX = Math.max(maxX, n.x);
+        minY = Math.min(minY, n.y);
+        maxY = Math.max(maxY, n.y);
+      }
+    });
+
+    if (!Number.isFinite(minX)) {
+      return { minX: 0, maxX: 21, minY: 0, maxY: 44 };
+    }
+    return {
+      minX: Math.floor(Math.min(0, minX)),
+      maxX: Math.ceil(Math.max(21, maxX)),
+      minY: Math.floor(Math.min(0, minY)),
+      maxY: Math.ceil(Math.max(44, maxY)),
+    };
+  }, [graph]);
+
+  // Standard portrait projection:
+  // worldX (0..21 m, West -> East) maps left -> right (SVG X)
+  // worldY (0..44 m, South -> North) maps bottom -> top (SVG Y)
+  const worldSpanX = Math.max(1, bounds.maxX - bounds.minX);
+  const worldSpanY = Math.max(1, bounds.maxY - bounds.minY);
+  const scaleX = (VIEW_WIDTH - PAD_X * 2) / worldSpanX;
+  const scaleY = (VIEW_HEIGHT - PAD_TOP - PAD_BOTTOM) / worldSpanY;
+
+  const toSvgX = (worldX: number) => PAD_X + (worldX - bounds.minX) * scaleX;
+  const toSvgY = (worldY: number) => PAD_TOP + (bounds.maxY - worldY) * scaleY;
+
+  const routeNodeSet = useMemo(() => new Set(routeNodeIds), [routeNodeIds]);
 
   const routeEdgeSet = useMemo(() => {
     const set = new Set<string>();
@@ -153,6 +123,54 @@ export function FloorPlanMap({
     return set;
   }, [routeNodeIds]);
 
+  const floorNodes = useMemo(
+    () => graph.nodes.filter((n) => n.floor === activeFloor),
+    [graph, activeFloor]
+  );
+
+  const boxedNodes = useMemo(
+    () =>
+      floorNodes.filter(
+        (n) =>
+          n.box &&
+          n.box.length === 4 &&
+          (n.type === 'room' ||
+            n.type === 'stair' ||
+            n.type === 'elevator' ||
+            n.type === 'exit')
+      ),
+    [floorNodes]
+  );
+
+  const doorNodes = useMemo(
+    () => floorNodes.filter((n) => n.type === 'door'),
+    [floorNodes]
+  );
+
+  const corridorNodes = useMemo(
+    () => floorNodes.filter((n) => n.type === 'corridor'),
+    [floorNodes]
+  );
+
+  // Derive main corridor spine rectangle dynamically from corridor nodes on this floor
+  const corridorBand = useMemo(() => {
+    if (corridorNodes.length === 0) {
+      return null;
+    }
+    const xs = corridorNodes.map((c) => c.x);
+    const ys = corridorNodes.map((c) => c.y);
+    const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const minY = Math.min(...ys) - 1.5;
+    const maxY = Math.max(...ys) + 1.5;
+    return {
+      x1: avgX - 1.75,
+      x2: avgX + 1.75,
+      y1: Math.max(bounds.minY + 0.5, minY),
+      y2: Math.min(bounds.maxY - 0.5, maxY),
+    };
+  }, [corridorNodes, bounds]);
+
+  // Deduplicated same-floor edges
   const floorEdges = useMemo(() => {
     const seen = new Set<string>();
     return graph.edges.filter((edge) => {
@@ -173,85 +191,215 @@ export function FloorPlanMap({
     });
   }, [graph, nodeMap, activeFloor]);
 
+  // Determine vertical stair hazard status (blocked/uncertain) for stairs on activeFloor
+  const stairStatusMap = useMemo(() => {
+    const map = new Map<string, EdgeState>();
+    graph.edges.forEach((edge) => {
+      if (edge.type !== 'stair') {
+        return;
+      }
+      const src = nodeMap.get(edge.source);
+      const tgt = nodeMap.get(edge.target);
+      if (!src || !tgt) {
+        return;
+      }
+      // Check downward stair flight leaving activeFloor (or any connected stair edge on F0)
+      const isRelevant =
+        (src.floor === activeFloor && tgt.floor === activeFloor - 1) ||
+        (activeFloor === 0 &&
+          ((src.floor === 1 && tgt.floor === 0) ||
+            (src.floor === 0 && tgt.floor === 1)));
+      if (!isRelevant) {
+        return;
+      }
+      const st =
+        edgeOverrides[`${edge.source}->${edge.target}`] ??
+        edgeOverrides[`${edge.target}->${edge.source}`] ??
+        edge.state;
+      const stairId = src.floor === activeFloor ? src.id : tgt.id;
+      const existing = map.get(stairId);
+      if (st === 'blocked' || (st === 'uncertain' && existing !== 'blocked')) {
+        map.set(stairId, st);
+      } else if (!existing) {
+        map.set(stairId, st);
+      }
+    });
+    return map;
+  }, [graph, nodeMap, activeFloor, edgeOverrides]);
+
+  // Check if route transitions down/out via a stair on this floor
+  const stairTransitionHint = useMemo(() => {
+    const hints = new Map<string, string>();
+    for (let i = 0; i < routeNodeIds.length - 1; i++) {
+      const u = nodeMap.get(routeNodeIds[i]);
+      const v = nodeMap.get(routeNodeIds[i + 1]);
+      if (!u || !v) {
+        continue;
+      }
+      if (
+        u.floor === activeFloor &&
+        v.floor !== activeFloor &&
+        u.type === 'stair'
+      ) {
+        hints.set(
+          u.id,
+          v.floor < u.floor ? `↓ F${v.floor}` : `↑ F${v.floor}`
+        );
+      } else if (
+        v.floor === activeFloor &&
+        u.floor !== activeFloor &&
+        v.type === 'stair'
+      ) {
+        hints.set(v.id, `FROM F${u.floor}`);
+      }
+    }
+    return hints;
+  }, [routeNodeIds, nodeMap, activeFloor]);
+
   const activeNode = nodeMap.get(currentNodeId);
+  const showUserMarker = activeNode && activeNode.floor === activeFloor;
 
   return (
     <View style={styles.container}>
       <Svg
         width="100%"
-        height={216}
+        height={400}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}>
+        {/* Compass Indicator (North Up, placed in outer top margin y=13 so it never overlaps M511) */}
+        <SvgText
+          x={VIEW_WIDTH - PAD_X}
+          y={13}
+          fontSize={9}
+          fontWeight="800"
+          fill="#94A3B8"
+          textAnchor="end">
+          N ↑
+        </SvgText>
+
+        {/* Outer Building Shell (y >= 20) */}
         <Rect
-          x={toSvgX(0)}
-          y={toSvgY(19.6)}
-          width={40 * SCALE_X}
-          height={19.2 * SCALE_Y}
-          rx={6}
+          x={toSvgX(bounds.minX)}
+          y={toSvgY(bounds.maxY)}
+          width={worldSpanX * scaleX}
+          height={worldSpanY * scaleY}
+          rx={8}
           fill="#F8FAFC"
           stroke="#CBD5E1"
           strokeWidth={1.6}
         />
 
-        <Rect
-          x={toSvgX(0.5)}
-          y={toSvgY(11.0)}
-          width={39.0 * SCALE_X}
-          height={2.0 * SCALE_Y}
-          fill="#EEF2F6"
-        />
+        {/* Dynamic Central Vertical Corridor Band */}
+        {corridorBand && (
+          <Rect
+            x={toSvgX(corridorBand.x1)}
+            y={toSvgY(corridorBand.y2)}
+            width={(corridorBand.x2 - corridorBand.x1) * scaleX}
+            height={(corridorBand.y2 - corridorBand.y1) * scaleY}
+            rx={4}
+            fill="#EEF2F6"
+          />
+        )}
 
-        <Rect
-          x={toSvgX(18.6)}
-          y={toSvgY(9.0)}
-          width={2.8 * SCALE_X}
-          height={8.4 * SCALE_Y}
-          fill="#EEF2F6"
-        />
+        {/* Ground Floor Lobby Open Atrium Highlight */}
+        {activeFloor === 0 && (
+          <Rect
+            x={toSvgX(12.2)}
+            y={toSvgY(35.5)}
+            width={8.3 * scaleX}
+            height={28.5 * scaleY}
+            rx={4}
+            fill="#F1F5F9"
+            stroke="#E2E8F0"
+            strokeWidth={1}
+            strokeDasharray="4,3"
+          />
+        )}
 
-        {ARCHITECTURAL_ROOMS.map((room) => {
-          const left = toSvgX(room.x1);
-          const top = toSvgY(room.y2);
-          const width = (room.x2 - room.x1) * SCALE_X;
-          const height = (room.y2 - room.y1) * SCALE_Y;
-          const isCurrent = room.id === currentNodeId;
-          const isTargetStair =
-            room.kind === 'stair' && routeNodeIds.includes(room.id);
+        {/* Dynamic Architectural Boxes (Rooms, Stairs, Elevators, Exits) */}
+        {boxedNodes.map((node) => {
+          const [x1, y1, x2, y2] = node.box!;
+          const left = toSvgX(x1);
+          const top = toSvgY(y2);
+          const width = (x2 - x1) * scaleX;
+          const height = (y2 - y1) * scaleY;
+          const centerX = left + width / 2;
+          const centerY = top + height / 2;
 
-          const edgeKeyBlocked =
-            room.id === 'S_small_F1'
-              ? edgeOverrides['S_small_F1->S_small_F0'] === 'blocked'
-              : room.id === 'S_big_F1'
-                ? edgeOverrides['S_big_F1->S_big_F0'] === 'blocked'
-                : false;
+          const isCurrent = node.id === currentNodeId;
+          const isOnRoute = routeNodeSet.has(node.id);
+          const stairState =
+            node.type === 'stair' ? stairStatusMap.get(node.id) : undefined;
+          const transitionBadge = stairTransitionHint.get(node.id);
 
           let fill = '#FFFFFF';
           let stroke = '#94A3B8';
           let textColor = '#334155';
+          let strokeWidth = 1.2;
 
           if (isCurrent) {
             fill = '#111827';
             stroke = '#111827';
             textColor = '#FFFFFF';
-          } else if (edgeKeyBlocked) {
+            strokeWidth = 2;
+          } else if (node.type === 'stair' && stairState === 'blocked') {
             fill = '#FEF2F2';
             stroke = '#EF4444';
             textColor = '#B91C1C';
-          } else if (isTargetStair) {
+            strokeWidth = 2;
+          } else if (node.type === 'stair' && stairState === 'uncertain') {
+            fill = '#FFFBEB';
+            stroke = '#F59E0B';
+            textColor = '#B45309';
+            strokeWidth = 1.8;
+          } else if (node.type === 'exit') {
+            fill = isOnRoute ? '#DCFCE7' : '#F0FDF4';
+            stroke = isOnRoute ? '#15803D' : '#22C55E';
+            textColor = '#15803D';
+            strokeWidth = isOnRoute ? 2.2 : 1.5;
+          } else if (node.type === 'stair' && isOnRoute) {
             fill = '#F0FDF4';
             stroke = '#16A34A';
             textColor = '#15803D';
-          } else if (room.kind === 'elevator') {
+            strokeWidth = 2;
+          } else if (node.type === 'elevator') {
             fill = '#F1F5F9';
             stroke = '#94A3B8';
             textColor = '#64748B';
           }
 
-          const lines = room.label.split('\n');
-          const centerX = left + width / 2;
-          const centerY = top + height / 2;
+          const lines = getShortDisplayLines(node);
+          const showCapacity =
+            node.type === 'room' &&
+            node.capacity !== undefined &&
+            width >= 50 &&
+            height >= 44;
+
+          const fontSize =
+            node.type === 'room'
+              ? height < 56
+                ? 10.5
+                : 11.5
+              : node.type === 'exit'
+                ? height < 30
+                  ? 7.5
+                  : width < 64
+                    ? 8.5
+                    : 9.5
+                : node.type === 'elevator'
+                  ? 8.5
+                  : 9;
+          const lineSpacing =
+            node.type === 'exit' && height < 30
+              ? 8.8
+              : Math.max(9.5, fontSize + 2);
+          const labelYOffset = transitionBadge
+            ? -4
+            : showCapacity
+              ? -3
+              : 3;
 
           return (
-            <G key={room.id}>
+            <G key={node.id}>
               <Rect
                 x={left}
                 y={top}
@@ -260,80 +408,153 @@ export function FloorPlanMap({
                 rx={4}
                 fill={fill}
                 stroke={stroke}
-                strokeWidth={isCurrent || isTargetStair || edgeKeyBlocked ? 1.8 : 1.2}
-                strokeDasharray={room.kind === 'elevator' ? '3,3' : undefined}
+                strokeWidth={strokeWidth}
+                strokeDasharray={node.type === 'elevator' ? '3,3' : undefined}
               />
 
-              {room.kind === 'stair' &&
-                [0.25, 0.42, 0.58, 0.75].map((ratio, idx) => (
+              {/* Staircase step hatch lines (horizontal treads) */}
+              {node.type === 'stair' &&
+                [0.24, 0.42, 0.58, 0.76].map((ratio, idx) => (
                   <Line
                     key={idx}
-                    x1={left + 4}
+                    x1={left + 5}
                     y1={top + height * ratio}
-                    x2={left + width - 4}
+                    x2={left + width - 5}
                     y2={top + height * ratio}
                     stroke={stroke}
-                    strokeOpacity={0.28}
+                    strokeOpacity={0.25}
                     strokeWidth={1}
                   />
                 ))}
 
-              {room.doorX !== undefined && room.doorY !== undefined && (
-                <Line
-                  x1={toSvgX(room.doorX - 0.85)}
-                  y1={toSvgY(room.doorY)}
-                  x2={toSvgX(room.doorX + 0.85)}
-                  y2={toSvgY(room.doorY)}
-                  stroke={isCurrent ? '#22C55E' : '#EEF2F6'}
-                  strokeWidth={3}
-                />
+              {/* Elevator cross diagonals */}
+              {node.type === 'elevator' && (
+                <>
+                  <Line
+                    x1={left + 3}
+                    y1={top + 3}
+                    x2={left + width - 3}
+                    y2={top + height - 3}
+                    stroke="#CBD5E1"
+                    strokeWidth={0.9}
+                  />
+                  <Line
+                    x1={left + width - 3}
+                    y1={top + 3}
+                    x2={left + 3}
+                    y2={top + height - 3}
+                    stroke="#CBD5E1"
+                    strokeWidth={0.9}
+                  />
+                </>
               )}
 
+              {/* Primary Node Label */}
               {lines.map((line, index) => (
                 <SvgText
                   key={index}
                   x={centerX}
                   y={
                     centerY +
-                    (index - (lines.length - 1) / 2) * 10 +
-                    3
+                    (index - (lines.length - 1) / 2) * lineSpacing +
+                    labelYOffset
                   }
-                  fontSize={room.kind === 'room' ? 10 : 8}
+                  fontSize={fontSize}
                   fontWeight="700"
                   fill={textColor}
                   textAnchor="middle">
                   {line}
                 </SvgText>
               ))}
+
+              {/* Room capacity sub-caption */}
+              {showCapacity && (
+                <SvgText
+                  x={centerX}
+                  y={centerY + (lines.length * lineSpacing) / 2 + 5}
+                  fontSize={height < 56 ? 8 : 8.5}
+                  fontWeight="600"
+                  fill={isCurrent ? '#D1D5DB' : '#64748B'}
+                  textAnchor="middle">
+                  {`Cap ${node.capacity}`}
+                </SvgText>
+              )}
+
+              {/* Multi-floor stair transition badge */}
+              {transitionBadge && (
+                <SvgText
+                  x={centerX}
+                  y={top + height - 5}
+                  fontSize={7.8}
+                  fontWeight="800"
+                  fill={stairState === 'blocked' ? '#B91C1C' : '#15803D'}
+                  textAnchor="middle">
+                  {transitionBadge}
+                </SvgText>
+              )}
             </G>
           );
         })}
 
+        {/* Dynamic Doorway Markers (vertical bars along vertical corridor) */}
+        {doorNodes.map((door) => {
+          const isDoorOnRoute = routeNodeSet.has(door.id);
+          return (
+            <Rect
+              key={door.id}
+              x={toSvgX(door.x) - 2.5}
+              y={toSvgY(door.y) - 5}
+              width={5}
+              height={10}
+              rx={1.5}
+              fill={isDoorOnRoute ? '#22C55E' : '#CBD5E1'}
+            />
+          );
+        })}
+
+        {/* Ground Floor Atrium Label (positioned in open upper atrium, clear of EXIT_MAIN) */}
+        {activeFloor === 0 && (
+          <SvgText
+            x={toSvgX(16.35)}
+            y={toSvgY(30.8)}
+            fontSize={8.5}
+            fontWeight="700"
+            fill="#94A3B8"
+            textAnchor="middle">
+            GROUND ATRIUM
+          </SvgText>
+        )}
+
+        {/* Same-Floor Navigation Graph Edges */}
         {floorEdges.map((edge, idx) => {
           const src = nodeMap.get(edge.source)!;
           const tgt = nodeMap.get(edge.target)!;
           const overrideState =
-            edgeOverrides[`${edge.source}->${edge.target}`] ||
-            edgeOverrides[`${edge.target}->${edge.source}`] ||
+            edgeOverrides[`${edge.source}->${edge.target}`] ??
+            edgeOverrides[`${edge.target}->${edge.source}`] ??
             edge.state;
           const isOnRoute = routeEdgeSet.has(`${edge.source}->${edge.target}`);
 
           let strokeColor = '#CBD5E1';
-          let strokeWidth = 2.2;
+          let strokeWidth = 2.0;
           let dashArray: string | undefined;
 
           if (overrideState === 'blocked') {
             strokeColor = '#EF4444';
-            strokeWidth = 3.2;
+            strokeWidth = 3.6;
+          } else if (isOnRoute && overrideState === 'uncertain') {
+            strokeColor = '#F59E0B';
+            strokeWidth = 4.0;
+            dashArray = '6,4';
           } else if (isOnRoute) {
             strokeColor = '#16A34A';
-            strokeWidth = 3.8;
+            strokeWidth = 4.0;
           } else if (overrideState === 'uncertain') {
             strokeColor = '#F59E0B';
             strokeWidth = 3.2;
           } else if (edge.type === 'elevator' || edge.access === 'staff_only') {
             strokeColor = '#94A3B8';
-            strokeWidth = 1.6;
+            strokeWidth = 1.5;
             dashArray = '3,3';
           }
 
@@ -352,32 +573,23 @@ export function FloorPlanMap({
           );
         })}
 
-        <SvgText
-          x={toSvgX(20)}
-          y={toSvgY(0.35)}
-          fontSize={7.5}
-          fontWeight="700"
-          fill="#64748B"
-          textAnchor="middle">
-          STAFF EXIT (LOCKED)
-        </SvgText>
-
-        {activeNode && (
+        {/* Active User Location Marker (only when viewing user's current floor) */}
+        {showUserMarker && activeNode && (
           <G>
             <Circle
               cx={toSvgX(activeNode.x)}
               cy={toSvgY(activeNode.y)}
-              r={5.5}
+              r={8}
               fill="#F97316"
               fillOpacity={0.28}
             />
             <Circle
               cx={toSvgX(activeNode.x)}
               cy={toSvgY(activeNode.y)}
-              r={3.2}
+              r={4.2}
               fill="#F97316"
               stroke="#FFFFFF"
-              strokeWidth={1.2}
+              strokeWidth={1.5}
             />
           </G>
         )}
@@ -388,7 +600,7 @@ export function FloorPlanMap({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 12,
+    marginTop: 10,
     borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: '#F8FAFC',

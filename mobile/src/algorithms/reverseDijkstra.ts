@@ -2,43 +2,197 @@ import {
   EdgeState,
   NetworkXEdge,
   NetworkXGraph,
+  NetworkXNode,
   RouteResult,
 } from '../types/evacuation';
 
 const WALKING_SPEED_MPS = 1.2;
-const STAIR_SPEED_MPS = 0.85;
-const UNCERTAIN_PENALTY = 2.2;
+const STAIR_SPEED_MPS = 0.6;
+const UNCERTAIN_PENALTY = 5.0;
 
-const NODE_DISPLAY_NAMES: Record<string, string> = {
-  M101: 'Room M101',
-  M102: 'Room M102',
-  M103: 'Room M103',
-  M104: 'Room M104',
-  M105: 'Room M105',
-  S_small_F1: 'West Staircase (Small)',
-  S_big_F1: 'East Staircase (Main)',
-  EXIT_W: 'West Ground Exit',
-  EXIT_E: 'East Ground Exit',
-  EXIT_S: 'South Staff Exit',
+const FALLBACK_NODE_NAMES: Record<string, string> = {
+  M01: 'M01 Amphitheatre',
+  KOR: 'Floor 4 Corridor',
+  EXIT_MAIN: 'East Main Exit',
+  EXIT_NORTH: 'North Main Bldg Exit',
+  EXIT_SOUTH: 'South Emergency Exit',
 };
 
-export function getNodeLabel(id: string): string {
-  if (NODE_DISPLAY_NAMES[id]) {
-    return NODE_DISPLAY_NAMES[id];
+function getStairGroupName(id: string): string {
+  if (id.startsWith('S_north')) {
+    return 'North Staircase';
+  }
+  if (id.startsWith('S_south')) {
+    return 'South Staircase';
+  }
+  if (id.startsWith('S_big')) {
+    return 'East Staircase';
+  }
+  if (id.startsWith('S_small')) {
+    return 'West Staircase';
+  }
+  return `Staircase ${id}`;
+}
+
+export function getNodeLabel(id: string, graph?: NetworkXGraph): string {
+  if (graph) {
+    const node = graph.nodes.find((n) => n.id === id);
+    if (node?.label) {
+      return node.label;
+    }
+  }
+  if (FALLBACK_NODE_NAMES[id]) {
+    return FALLBACK_NODE_NAMES[id];
+  }
+  if (id.startsWith('S_')) {
+    const flMatch = id.match(/_F(\d+)$/);
+    const base = getStairGroupName(id);
+    return flMatch ? `${base} (F${flMatch[1]})` : base;
+  }
+  if (/^c([0-5])_/.test(id)) {
+    const flMatch = id.match(/^c([0-5])_/);
+    return flMatch ? `Floor ${flMatch[1]} Corridor` : 'Corridor';
   }
   if (/^M\d+$/.test(id)) {
-    return `Room ${id}`;
+    return `Class ${id}`;
+  }
+  if (id.startsWith('EXIT_')) {
+    return id
+      .replace(/^EXIT_/, '')
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+      .concat(' Exit');
   }
   return id;
 }
 
-function computeEdgeCost(edge: NetworkXEdge, effectiveState: EdgeState): number {
+function computeEdgeCost(
+  edge: NetworkXEdge,
+  effectiveState: EdgeState
+): number {
   const speed = edge.type === 'stair' ? STAIR_SPEED_MPS : WALKING_SPEED_MPS;
-  const baseSeconds = edge.length / speed;
+  const baseSeconds =
+    typeof edge.travel_time_s === 'number' && edge.travel_time_s > 0
+      ? edge.travel_time_s
+      : edge.length / speed;
   if (effectiveState === 'uncertain') {
     return baseSeconds * UNCERTAIN_PENALTY;
   }
   return baseSeconds;
+}
+
+function getEffectiveEdgeState(
+  edge: NetworkXEdge,
+  edgeOverrides: Record<string, EdgeState>
+): EdgeState {
+  const fwd = `${edge.source}->${edge.target}`;
+  const rev = `${edge.target}->${edge.source}`;
+  return edgeOverrides[fwd] ?? edgeOverrides[rev] ?? edge.state;
+}
+
+function buildMultiFloorSteps(
+  graph: NetworkXGraph,
+  nodeMap: Map<string, NetworkXNode>,
+  edgeMap: Map<string, { edge: NetworkXEdge; state: EdgeState }>,
+  path: string[],
+  targetExitLabel: string
+): { steps: string[]; usesUncertainEdge: boolean } {
+  const startId = path[0];
+  const startNode = nodeMap.get(startId);
+  const startFloor = startNode?.floor ?? 0;
+  const startLabel = getNodeLabel(startId, graph);
+
+  const steps: string[] = [];
+
+  // Step 1: Depart starting room or corridor
+  if (startNode?.type === 'corridor') {
+    if (startFloor === 0) {
+      steps.push(
+        `Proceed through ${startLabel} (Floor 0) toward ${targetExitLabel}.`
+      );
+    } else {
+      steps.push(
+        `Move along ${startLabel} (Floor ${startFloor}) toward the assigned staircase.`
+      );
+    }
+  } else if (startFloor === 0) {
+    steps.push(`Exit ${startLabel} (Floor 0) into the main ground lobby.`);
+  } else {
+    steps.push(
+      `Exit ${startLabel} (Floor ${startFloor}) into the main corridor.`
+    );
+  }
+
+  // Collect uncertain segments and group contiguous stair flights
+  let usesUncertainEdge = false;
+  const uncertainLabels: string[] = [];
+
+  interface StairFlight {
+    stairName: string;
+    fromFloor: number;
+    toFloor: number;
+  }
+  const stairFlights: StairFlight[] = [];
+
+  for (let i = 0; i < path.length - 1; i++) {
+    const u = path[i];
+    const v = path[i + 1];
+    const entry = edgeMap.get(`${u}->${v}`);
+    if (!entry) {
+      continue;
+    }
+
+    if (entry.state === 'uncertain') {
+      usesUncertainEdge = true;
+      const uFloor = nodeMap.get(u)?.floor;
+      const segDesc =
+        entry.edge.type === 'stair'
+          ? `${getStairGroupName(u)} (F${uFloor ?? '?'} → F${nodeMap.get(v)?.floor ?? '?'})`
+          : `${u} → ${v}`;
+      uncertainLabels.push(segDesc);
+    }
+
+    if (entry.edge.type === 'stair') {
+      const fromFloor = nodeMap.get(u)?.floor ?? startFloor;
+      const toFloor = nodeMap.get(v)?.floor ?? 0;
+      const stairName = getStairGroupName(u);
+      const prev = stairFlights[stairFlights.length - 1];
+      if (
+        prev &&
+        prev.stairName === stairName &&
+        prev.toFloor === fromFloor
+      ) {
+        prev.toFloor = toFloor;
+      } else {
+        stairFlights.push({ stairName, fromFloor, toFloor });
+      }
+    }
+  }
+
+  if (uncertainLabels.length > 0) {
+    steps.push(
+      `Proceed with caution through the uncertain passage: ${uncertainLabels.join(', ')}.`
+    );
+  }
+
+  stairFlights.forEach((flight) => {
+    const floorDiff = Math.abs(flight.fromFloor - flight.toFloor);
+    const direction = flight.toFloor < flight.fromFloor ? 'down' : 'up';
+    const floorWord = floorDiff === 1 ? '1 floor' : `${floorDiff} floors`;
+    steps.push(
+      `Take ${flight.stairName} ${direction} ${floorWord} (Floor ${flight.fromFloor} → Floor ${flight.toFloor}).`
+    );
+  });
+
+  // Final egress step on Ground Floor (or exit floor)
+  const exitId = path[path.length - 1];
+  const exitFloor = nodeMap.get(exitId)?.floor ?? 0;
+  steps.push(
+    `Exit the building on Floor ${exitFloor} via ${targetExitLabel}.`
+  );
+
+  return { steps, usesUncertainEdge };
 }
 
 export function computeReverseDijkstra(
@@ -47,14 +201,18 @@ export function computeReverseDijkstra(
   edgeOverrides: Record<string, EdgeState>,
   allowStaffAccess = false
 ): RouteResult {
+  const nodeMap = new Map<string, NetworkXNode>();
   const reverseAdj: Record<
     string,
     { prevNode: string; cost: number; state: EdgeState }[]
   > = {};
 
   graph.nodes.forEach((n) => {
+    nodeMap.set(n.id, n);
     reverseAdj[n.id] = [];
   });
+
+  const edgeMap = new Map<string, { edge: NetworkXEdge; state: EdgeState }>();
 
   graph.edges.forEach((edge) => {
     if (edge.type === 'elevator' || edge.emergency_use === false) {
@@ -64,12 +222,15 @@ export function computeReverseDijkstra(
       return;
     }
 
-    const key = `${edge.source}->${edge.target}`;
-    const effectiveState = edgeOverrides[key] ?? edge.state;
-
+    const effectiveState = getEffectiveEdgeState(edge, edgeOverrides);
     if (effectiveState === 'blocked') {
       return;
     }
+
+    edgeMap.set(`${edge.source}->${edge.target}`, {
+      edge,
+      state: effectiveState,
+    });
 
     const cost = computeEdgeCost(edge, effectiveState);
     reverseAdj[edge.target]?.push({
@@ -82,7 +243,6 @@ export function computeReverseDijkstra(
   const dist: Record<string, number> = {};
   const nextHop: Record<string, string | null> = {};
   const exitOwner: Record<string, string | null> = {};
-  const edgeStateUsed: Record<string, EdgeState> = {};
   const visited = new Set<string>();
 
   graph.nodes.forEach((n) => {
@@ -123,61 +283,70 @@ export function computeReverseDijkstra(
         dist[incoming.prevNode] = candidate;
         nextHop[incoming.prevNode] = currentId;
         exitOwner[incoming.prevNode] = exitOwner[currentId];
-        edgeStateUsed[incoming.prevNode] = incoming.state;
       }
     }
   }
 
-  if (dist[startNodeId] === Infinity || !exitOwner[startNodeId]) {
+  if (
+    dist[startNodeId] === undefined ||
+    dist[startNodeId] === Infinity ||
+    !exitOwner[startNodeId]
+  ) {
+    const startExists = nodeMap.has(startNodeId);
     return {
-      nodeIds: [startNodeId],
+      nodeIds: startExists ? [startNodeId] : [],
       targetExitId: '',
-      targetExitLabel: 'Safe Refuge Area',
+      targetExitLabel: startExists ? 'Safe Refuge Area' : 'Location Unknown',
       estimatedSeconds: 0,
       mode: 'OFFLINE_REVERSE_DIJKSTRA',
       unreachable: true,
       usesUncertainEdge: false,
-      steps: [
-        'No passable route to an open exit was found from your location.',
-        'Stay away from windows and wait near a structural column for assistance.',
-      ],
+      steps: startExists
+        ? [
+            'No passable route to an open exit was found from your location.',
+            'Stay away from windows and wait near a structural column for assistance.',
+          ]
+        : [
+            `Detected location ${getNodeLabel(startNodeId, graph)} is outside the M Block navigation graph.`,
+            'Follow building exit signs to the nearest safe staircase.',
+          ],
     };
   }
 
   const path: string[] = [];
   let cursor: string | null = startNodeId;
-  let usesUncertainEdge = false;
-
   while (cursor) {
     path.push(cursor);
-    if (edgeStateUsed[cursor] === 'uncertain') {
-      usesUncertainEdge = true;
-    }
     cursor = nextHop[cursor];
   }
 
   const targetExitId = exitOwner[startNodeId];
-  const targetExitLabel = getNodeLabel(targetExitId);
-  const usedStair = path.find((id) => id.startsWith('S_'));
-  const stairLabel = usedStair ? getNodeLabel(usedStair) : 'Staircase';
-
-  const steps: string[] = [
-    `Exit ${getNodeLabel(startNodeId)} into the main corridor.`,
-  ];
-
-  if (usesUncertainEdge) {
-    steps.push('Proceed with caution through the uncertain corridor segment (Beacon B3).');
+  const targetExitLabel = getNodeLabel(targetExitId, graph);
+  if (dist[startNodeId] === 0 && path.length === 1) {
+    return {
+      nodeIds: path,
+      targetExitId,
+      targetExitLabel,
+      estimatedSeconds: 0,
+      mode: 'OFFLINE_REVERSE_DIJKSTRA',
+      unreachable: false,
+      usesUncertainEdge: false,
+      steps: ['You are already at an exit.'],
+    };
   }
-
-  steps.push(
-    `Take ${stairLabel} down to Ground Floor (Floor 0) and exit via ${targetExitLabel}.`
+  const { steps, usesUncertainEdge } = buildMultiFloorSteps(
+    graph,
+    nodeMap,
+    edgeMap,
+    path,
+    targetExitLabel
   );
 
   return {
     nodeIds: path,
     targetExitId,
     targetExitLabel,
-    estimatedSeconds: Math.round(dist[startNodeId]),
+    estimatedSeconds: Math.max(1, Math.round(dist[startNodeId])),
     mode: 'OFFLINE_REVERSE_DIJKSTRA',
     unreachable: false,
     usesUncertainEdge,

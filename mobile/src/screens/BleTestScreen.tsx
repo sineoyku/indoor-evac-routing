@@ -1,36 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Dimensions,
   ScrollView,
-  Share,
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
+  BleScanDiagnostics,
+  ensureContinuousBleScanStarted,
+  getActiveFloorModel,
+  getActiveTargetBeacons,
+  getBleScanDiagnostics,
   getBluetoothState,
+  getLiveBleDevicesSnapshot,
+  getLiveZoneStatus,
+  hasBlePermissions,
+  isContinuousBleScanRunning,
   RawBleDevice,
-  requestBlePermissions,
-  scanAllBleDevices,
+  resetZoneClassifier,
+  waitForBluetoothReady,
 } from '../services/bleLocalizationService';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-const TEST_LOCATIONS = [
-  'M101',
-  'M102',
-  'M103',
-  'M104',
-  'M105',
-  'Corridor_W',
-  'Corridor_C',
-  'Corridor_E',
-  'Stair_W',
-  'Stair_E',
-];
+import { ZoneStatus } from '../services/ldaLocalizer';
+import { getFloorForRoomId, isCorridorNodeId } from '../types/evacuation';
+import { formatLocationHeading } from '../utils/labels';
 
 function getSignalPercent(rssi: number): number {
   const clamped = Math.max(-100, Math.min(-40, rssi));
@@ -47,90 +42,190 @@ function getSignalColor(rssi: number): string {
   return '#DC2626';
 }
 
+function formatDbm(rssi: number | null | undefined): string {
+  if (rssi === null || rssi === undefined) {
+    return '-- dBm';
+  }
+  const formatted = Number.isInteger(rssi) ? String(rssi) : rssi.toFixed(1);
+  return `${formatted} dBm`;
+}
+
+function formatClock(date: Date): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(
+    date.getMinutes()
+  ).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
+}
+
 export function BleTestScreen() {
-  const [devices, setDevices] = useState<RawBleDevice[]>([]);
+  const { width: screenWidth } = useWindowDimensions();
+  const [devices, setDevices] = useState<RawBleDevice[]>(() =>
+    getLiveBleDevicesSnapshot()
+  );
   const [btState, setBtState] = useState<string>('Checking...');
   const [permissionOk, setPermissionOk] = useState<boolean>(false);
-  const [isScanning, setIsScanning] = useState<boolean>(false);
-  const [autoScan, setAutoScan] = useState<boolean>(false);
-  const [onlyMBlock, setOnlyMBlock] = useState<boolean>(false);
-  const [groundTruthRoom, setGroundTruthRoom] = useState<string>('M103');
-  const [spotNote, setSpotNote] = useState<string>('');
-  const [lastScanTime, setLastScanTime] = useState<string>('Not scanned yet');
+  const [onlyKontakt, setOnlyKontakt] = useState<boolean>(false);
+  const [lastUpdatedTime, setLastUpdatedTime] = useState<string>(() =>
+    formatClock(new Date())
+  );
+  const [ldaStatus, setLdaStatus] = useState<ZoneStatus>(() =>
+    getLiveZoneStatus()
+  );
+  const [scanDiagnostics, setScanDiagnostics] = useState<BleScanDiagnostics>(
+    () => getBleScanDiagnostics()
+  );
 
-  const triggerScan = useCallback(async () => {
-    if (isScanning) {
-      return;
-    }
-    setIsScanning(true);
-    const granted = await requestBlePermissions();
-    setPermissionOk(granted);
-    const adapterState = await getBluetoothState();
-    setBtState(adapterState);
-
-    if (granted && adapterState === 'PoweredOn') {
-      const found = await scanAllBleDevices(2200);
-      setDevices(found);
-      const now = new Date();
-      setLastScanTime(
-        `${String(now.getHours()).padStart(2, '0')}:${String(
-          now.getMinutes()
-        ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
-      );
-    }
-    setIsScanning(false);
-  }, [isScanning]);
-
-  useEffect(() => {
-    triggerScan();
+  const targetBeacons = useMemo(() => getActiveTargetBeacons(), []);
+  const targetBeaconSet = useMemo(
+    () => new Set(targetBeacons),
+    [targetBeacons]
+  );
+  const windowSeconds = useMemo(() => {
+    const model = getActiveFloorModel();
+    return Math.round(model.parca_sn * model.parca_sayisi);
   }, []);
 
+  const refreshLiveSnapshot = useCallback(() => {
+    setDevices(getLiveBleDevicesSnapshot());
+    setLdaStatus(getLiveZoneStatus());
+    setScanDiagnostics(getBleScanDiagnostics());
+    setLastUpdatedTime(formatClock(new Date()));
+  }, []);
+
+  const handleResetLdaWindow = useCallback(() => {
+    resetZoneClassifier();
+    setLdaStatus(getLiveZoneStatus());
+  }, []);
+
+  const handleRetryScan = useCallback(async () => {
+    await ensureContinuousBleScanStarted({
+      requestPermission: true,
+      force: true,
+    });
+    const [adapterState, granted] = await Promise.all([
+      getBluetoothState(),
+      hasBlePermissions(),
+    ]);
+    setBtState(adapterState);
+    setPermissionOk(granted);
+    refreshLiveSnapshot();
+  }, [refreshLiveSnapshot]);
+
   useEffect(() => {
-    if (!autoScan) {
-      return;
-    }
-    const interval = setInterval(() => {
-      triggerScan();
-    }, 3500);
-    return () => clearInterval(interval);
-  }, [autoScan, triggerScan]);
+    let isMounted = true;
+
+    const initAndCheck = async (requestPermission: boolean) => {
+      await ensureContinuousBleScanStarted({ requestPermission });
+      const adapterState = await waitForBluetoothReady(1200);
+      const granted = await hasBlePermissions();
+      if (!isMounted) {
+        return;
+      }
+      setBtState(adapterState);
+      setPermissionOk(granted);
+      if (
+        granted &&
+        adapterState === 'PoweredOn' &&
+        !isContinuousBleScanRunning()
+      ) {
+        await ensureContinuousBleScanStarted({ requestPermission: false });
+      }
+      if (!isMounted) {
+        return;
+      }
+      refreshLiveSnapshot();
+    };
+
+    initAndCheck(true);
+
+    const intervalId = setInterval(() => {
+      refreshLiveSnapshot();
+      Promise.all([getBluetoothState(), hasBlePermissions()]).then(
+        ([adapterState, granted]) => {
+          if (!isMounted) {
+            return;
+          }
+          setBtState(adapterState);
+          setPermissionOk(granted);
+          if (
+            granted &&
+            adapterState === 'PoweredOn' &&
+            !isContinuousBleScanRunning()
+          ) {
+            ensureContinuousBleScanStarted({ requestPermission: false });
+          }
+        }
+      );
+    }, 1000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [refreshLiveSnapshot]);
+
+  const liveTargetRssiMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    devices.forEach((d) => {
+      if (d.matchedBeaconKey && targetBeaconSet.has(d.matchedBeaconKey)) {
+        if (
+          map[d.matchedBeaconKey] === undefined ||
+          d.rssi > map[d.matchedBeaconKey]
+        ) {
+          map[d.matchedBeaconKey] = d.rssi;
+        }
+      }
+    });
+    return map;
+  }, [devices, targetBeaconSet]);
 
   const visibleDevices = useMemo(() => {
-    if (!onlyMBlock) {
+    if (!onlyKontakt) {
       return devices;
     }
     return devices.filter((d) => d.isKontakt || d.matchedBeaconKey !== null);
-  }, [devices, onlyMBlock]);
+  }, [devices, onlyKontakt]);
 
-  const handleShareJson = async () => {
-    const payload = {
-      building: 'M_BLOCK',
-      floor: 1,
-      ground_truth_room: groundTruthRoom,
-      spot_note: spotNote.trim() || null,
-      scanned_at: new Date().toISOString(),
-      device_count: visibleDevices.length,
-      readings: visibleDevices.map((d) => ({
-        beacon_id: d.matchedBeaconKey || d.name,
-        mac: d.id,
-        rssi: d.rssi,
-        samples: d.sampleCount,
-        mapped_room: d.mappedRoomId,
-      })),
-    };
-    await Share.share({
-      message: JSON.stringify(payload, null, 2),
-    });
-  };
+  const windowFillPercent =
+    ldaStatus.maxChunks > 0
+      ? Math.min(
+          100,
+          Math.round((ldaStatus.usedChunks / ldaStatus.maxChunks) * 100)
+        )
+      : 0;
+
+  const formattedZoneLabel = ldaStatus.zone
+    ? isCorridorNodeId(ldaStatus.zone)
+      ? formatLocationHeading(
+          getFloorForRoomId(ldaStatus.zone),
+          ldaStatus.zone
+        )
+      : ldaStatus.zone
+    : 'Waiting...';
+
+  const isLocationScanError = useMemo(() => {
+    if (!scanDiagnostics.lastScanError) {
+      return false;
+    }
+    return /location|601/i.test(scanDiagnostics.lastScanError);
+  }, [scanDiagnostics.lastScanError]);
+
+  const scanErrorMessage = useMemo(() => {
+    if (!scanDiagnostics.lastScanError) {
+      return null;
+    }
+    if (isLocationScanError) {
+      return 'BLE Scan Paused: Turn ON system Location (GPS) and grant Precise Location permission.';
+    }
+    return `BLE Scan Error: ${scanDiagnostics.lastScanError}`;
+  }, [isLocationScanError, scanDiagnostics.lastScanError]);
 
   return (
     <ScrollView
-      style={styles.page}
+      style={[styles.page, { width: screenWidth }]}
       contentContainerStyle={styles.pageContent}
       showsVerticalScrollIndicator={false}>
-      <View style={styles.card}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.eyebrow}>BLE HARDWARE TELEMETRY</Text>
+      <View style={styles.statusBarCard}>
+        <View style={styles.statusLeft}>
           <View
             style={[
               styles.stateBadge,
@@ -143,140 +238,220 @@ export function BleTestScreen() {
                   ? styles.badgeTextOk
                   : styles.badgeTextWarn,
               ]}>
-              BT: {btState}
+              {`BT: ${btState}`}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.stateBadge,
+              permissionOk ? styles.badgeOk : styles.badgeWarn,
+            ]}>
+            <Text
+              style={[
+                styles.stateBadgeText,
+                permissionOk ? styles.badgeTextOk : styles.badgeTextWarn,
+              ]}>
+              {`Permission: ${permissionOk ? 'Granted' : 'Required'}`}
+            </Text>
+          </View>
+          <View style={[styles.stateBadge, styles.badgeMuted]}>
+            <Text style={[styles.stateBadgeText, styles.badgeTextMuted]}>
+              {`Callbacks: ${scanDiagnostics.totalCallbacks}`}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.title}>Live Beacon Inspector</Text>
-        <Text style={styles.subtitle}>
-          Permissions: {permissionOk ? 'Granted' : 'Required'} • Last Scan:{' '}
-          {lastScanTime}
-        </Text>
-
-        <View style={styles.locationSelectorBox}>
-          <Text style={styles.selectorLabel}>
-            CURRENT TEST POSITION (GROUND TRUTH)
-          </Text>
-          <View style={styles.chipWrap}>
-            {TEST_LOCATIONS.map((loc) => {
-              const selected = groundTruthRoom === loc;
-              return (
-                <TouchableOpacity
-                  key={loc}
-                  style={[styles.locChip, selected && styles.locChipActive]}
-                  onPress={() => setGroundTruthRoom(loc)}
-                  activeOpacity={0.8}>
-                  <Text
-                    style={[
-                      styles.locChipText,
-                      selected && styles.locChipTextActive,
-                    ]}>
-                    {loc}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <TextInput
-            style={styles.noteInput}
-            value={spotNote}
-            onChangeText={setSpotNote}
-            placeholder="Optional spot note (e.g. Door, Center, Window)"
-            placeholderTextColor="#9CA3AF"
-          />
-        </View>
-
-        <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={[styles.primaryBtn, isScanning && styles.primaryBtnDisabled]}
-            onPress={triggerScan}
-            disabled={isScanning}
-            activeOpacity={0.8}>
-            <Text style={styles.primaryBtnText}>
-              {isScanning ? 'Scanning (2.2s)...' : 'Scan Now'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.secondaryBtn}
-            onPress={handleShareJson}
-            activeOpacity={0.8}>
-            <Text style={styles.secondaryBtnText}>Export JSON</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.switchList}>
-          <View style={styles.switchRow}>
-            <View style={styles.switchTextWrap}>
-              <Text style={styles.switchLabel}>Continuous Auto-Scan</Text>
-              <Text style={styles.switchSub}>
-                Poll surrounding BLE packets every 3.5 seconds
-              </Text>
-            </View>
-            <Switch
-              value={autoScan}
-              onValueChange={setAutoScan}
-              trackColor={{ false: '#E5E7EB', true: '#111827' }}
-              thumbColor="#FFFFFF"
+        <View style={styles.liveMeta}>
+          <View style={styles.liveRow}>
+            <View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: scanDiagnostics.lastScanError
+                    ? '#DC2626'
+                    : btState === 'PoweredOn' && permissionOk
+                      ? '#16A34A'
+                      : '#9CA3AF',
+                },
+              ]}
             />
+            <Text style={styles.liveLabel}>Live Stream • 1s</Text>
           </View>
-
-          <View style={styles.switchRow}>
-            <View style={styles.switchTextWrap}>
-              <Text style={styles.switchLabel}>Only Kontakt.io Beacons</Text>
-              <Text style={styles.switchSub}>
-                Hide surrounding phones, watches, and non-Kontakt BLE devices
-              </Text>
-            </View>
-            <Switch
-              value={onlyMBlock}
-              onValueChange={setOnlyMBlock}
-              trackColor={{ false: '#E5E7EB', true: '#111827' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
+          <Text style={styles.clockText}>{lastUpdatedTime}</Text>
         </View>
       </View>
 
-      <View style={styles.summaryStrip}>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricValue}>{visibleDevices.length}</Text>
-          <Text style={styles.metricLabel}>Detected</Text>
-        </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricValue}>
-            {visibleDevices.length > 0 ? `${visibleDevices[0].rssi} dBm` : '--'}
+      {scanErrorMessage && (
+        <View
+          style={[
+            styles.scanErrorBanner,
+            isLocationScanError
+              ? styles.scanErrorBannerAmber
+              : styles.scanErrorBannerRed,
+          ]}>
+          <Text
+            style={[
+              styles.scanErrorText,
+              isLocationScanError
+                ? styles.scanErrorTextAmber
+                : styles.scanErrorTextRed,
+            ]}>
+            {scanErrorMessage}
           </Text>
-          <Text style={styles.metricLabel}>Peak RSSI</Text>
+          <TouchableOpacity
+            style={[
+              styles.retryBtn,
+              isLocationScanError
+                ? styles.retryBtnAmber
+                : styles.retryBtnRed,
+            ]}
+            onPress={handleRetryScan}
+            activeOpacity={0.8}>
+            <Text
+              style={[
+                styles.retryBtnText,
+                isLocationScanError
+                  ? styles.scanErrorTextAmber
+                  : styles.scanErrorTextRed,
+              ]}>
+              Retry
+            </Text>
+          </TouchableOpacity>
         </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricValue}>{groundTruthRoom}</Text>
-          <Text style={styles.metricLabel}>Tagged Spot</Text>
+      )}
+
+      <View style={styles.ldaCard}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.eyebrow}>ON-DEVICE BLE LDA</Text>
+          <View
+            style={[
+              styles.stateBadge,
+              ldaStatus.isWarmupComplete
+                ? styles.badgeOk
+                : ldaStatus.usedChunks > 0
+                  ? styles.badgeAmber
+                  : styles.badgeMuted,
+            ]}>
+            <Text
+              style={[
+                styles.stateBadgeText,
+                ldaStatus.isWarmupComplete
+                  ? styles.badgeTextOk
+                  : ldaStatus.usedChunks > 0
+                    ? styles.badgeTextAmber
+                    : styles.badgeTextMuted,
+              ]}>
+              {ldaStatus.isWarmupComplete
+                ? 'Window Ready'
+                : ldaStatus.usedChunks > 0
+                  ? 'Warming Up'
+                  : 'Waiting'}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.ldaCardTitle}>Live LDA Class Prediction</Text>
+
+        <View style={styles.ldaPredictionRow}>
+          <View style={styles.ldaZoneWrap}>
+            <Text style={styles.ldaZoneValue}>{formattedZoneLabel}</Text>
+            <Text style={styles.ldaWindowMeta}>
+              {`${ldaStatus.usedChunks} / ${ldaStatus.maxChunks} chunks — ${windowSeconds} s`}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.resetBtn}
+            onPress={handleResetLdaWindow}
+            activeOpacity={0.8}>
+            <Text style={styles.resetBtnText}>Reset Window</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.windowBarTrack}>
+          <View
+            style={[
+              styles.windowBarFill,
+              {
+                width: `${windowFillPercent}%`,
+                backgroundColor: ldaStatus.isWarmupComplete
+                  ? '#16A34A'
+                  : '#D97706',
+              },
+            ]}
+          />
+        </View>
+
+        <View style={styles.beaconGrid}>
+          {targetBeacons.map((beaconId) => {
+            const val =
+              liveTargetRssiMap[beaconId] ??
+              ldaStatus.latestBeaconMedians[beaconId] ??
+              null;
+            const color = val !== null ? getSignalColor(val) : '#9CA3AF';
+            return (
+              <View key={beaconId} style={styles.beaconTile}>
+                <Text style={styles.beaconTileId}>{beaconId}</Text>
+                <Text style={[styles.beaconTileDbm, { color }]}>
+                  {formatDbm(val)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.filterCard}>
+        <View style={styles.switchRow}>
+          <View style={styles.switchTextWrap}>
+            <Text style={styles.switchLabel}>Only Kontakt.io Beacons</Text>
+            <Text style={styles.switchSub}>
+              {onlyKontakt
+                ? `Kontakt.io beacons only (${visibleDevices.length})`
+                : `All nearby BLE devices (${visibleDevices.length})`}
+            </Text>
+          </View>
+          <Switch
+            value={onlyKontakt}
+            onValueChange={setOnlyKontakt}
+            trackColor={{ false: '#E5E7EB', true: '#111827' }}
+            ios_backgroundColor="#E5E7EB"
+            thumbColor="#FFFFFF"
+          />
         </View>
       </View>
 
       {visibleDevices.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>No BLE Packets Captured</Text>
+          <Text style={styles.emptyTitle}>Waiting for Active BLE Devices</Text>
           <Text style={styles.emptyBody}>
-            Ensure Bluetooth and Location are enabled on the phone and beacon
-            nodes are powered on. Tap Scan Now to retry.
+            Make sure Bluetooth and Location permissions are enabled. Devices
+            detected in the last 10 seconds appear live here.
           </Text>
         </View>
       ) : (
         visibleDevices.map((item) => {
           const sigPercent = getSignalPercent(item.rssi);
           const sigColor = getSignalColor(item.rssi);
+          const isLdaTarget =
+            item.matchedBeaconKey !== null &&
+            targetBeaconSet.has(item.matchedBeaconKey);
+          const battSegment =
+            item.batteryPct !== null ? `Batt: ${item.batteryPct}% • ` : '';
+
           return (
             <View key={item.id} style={styles.deviceCard}>
               <View style={styles.rowBetween}>
                 <View style={styles.deviceTitleRow}>
-                  <Text style={styles.deviceName}>{item.name}</Text>
+                  <Text style={styles.deviceName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
                   {item.matchedBeaconKey && (
                     <View style={styles.tagChip}>
                       <Text style={styles.tagChipText}>
-                        {item.matchedBeaconKey} → {item.mappedRoomId}
+                        {isLdaTarget
+                          ? `${item.matchedBeaconKey} • LDA`
+                          : item.matchedBeaconKey}
                       </Text>
                     </View>
                   )}
@@ -288,8 +463,8 @@ export function BleTestScreen() {
 
               <Text style={styles.macText}>
                 {item.frameType ? `${item.frameType} • ` : ''}
-                {item.batteryPct !== null ? `Bat: %${item.batteryPct} • ` : ''}
-                ID: {item.id} • Samples: {item.sampleCount}
+                {battSegment}
+                {`ID: ${item.id} • Packets: ${item.sampleCount}`}
               </Text>
 
               <View style={styles.barTrack}>
@@ -310,17 +485,189 @@ export function BleTestScreen() {
 
 const styles = StyleSheet.create({
   page: {
-    width: SCREEN_WIDTH,
+    flex: 1,
   },
   pageContent: {
     padding: 16,
     gap: 12,
     paddingBottom: 48,
   },
-  card: {
+  statusBarCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+  },
+  liveMeta: {
+    alignItems: 'flex-end',
+  },
+  liveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  liveLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  clockText: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  scanErrorBanner: {
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  scanErrorBannerAmber: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FCD34D',
+  },
+  scanErrorBannerRed: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+  },
+  scanErrorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  scanErrorTextAmber: {
+    color: '#92400E',
+  },
+  scanErrorTextRed: {
+    color: '#991B1B',
+  },
+  retryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  retryBtnAmber: {
+    borderColor: '#F59E0B',
+  },
+  retryBtnRed: {
+    borderColor: '#EF4444',
+  },
+  retryBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  ldaCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
     padding: 16,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    gap: 10,
+  },
+  ldaCardTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  ldaPredictionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+  },
+  ldaZoneWrap: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  ldaZoneValue: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#111827',
+  },
+  ldaWindowMeta: {
+    fontSize: 12,
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  resetBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    backgroundColor: '#F9FAFB',
+  },
+  resetBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  windowBarTrack: {
+    height: 6,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  windowBarFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  beaconGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  beaconTile: {
+    flexGrow: 1,
+    minWidth: '18%',
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  beaconTileId: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#374151',
+  },
+  beaconTileDbm: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  filterCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
@@ -343,6 +690,12 @@ const styles = StyleSheet.create({
   badgeOk: {
     backgroundColor: '#F0FDF4',
   },
+  badgeAmber: {
+    backgroundColor: '#FFFBEB',
+  },
+  badgeMuted: {
+    backgroundColor: '#F3F4F6',
+  },
   badgeWarn: {
     backgroundColor: '#FEF2F2',
   },
@@ -353,108 +706,14 @@ const styles = StyleSheet.create({
   badgeTextOk: {
     color: '#15803D',
   },
+  badgeTextAmber: {
+    color: '#B45309',
+  },
+  badgeTextMuted: {
+    color: '#4B5563',
+  },
   badgeTextWarn: {
     color: '#DC2626',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginTop: 6,
-  },
-  subtitle: {
-    fontSize: 12,
-    color: '#4B5563',
-    marginTop: 3,
-  },
-  locationSelectorBox: {
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    gap: 8,
-  },
-  selectorLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#6B7280',
-    letterSpacing: 0.4,
-  },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  locChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    backgroundColor: '#F9FAFB',
-  },
-  locChipActive: {
-    backgroundColor: '#111827',
-    borderColor: '#111827',
-  },
-  locChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  locChipTextActive: {
-    color: '#FFFFFF',
-  },
-  noteInput: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 12,
-    color: '#111827',
-    backgroundColor: '#F9FAFB',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
-  },
-  primaryBtn: {
-    flex: 1,
-    backgroundColor: '#111827',
-    paddingVertical: 11,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  primaryBtnDisabled: {
-    backgroundColor: '#4B5563',
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  secondaryBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    backgroundColor: '#F9FAFB',
-    alignItems: 'center',
-  },
-  secondaryBtnText: {
-    color: '#111827',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  switchList: {
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    gap: 12,
   },
   switchRow: {
     flexDirection: 'row',
@@ -471,30 +730,6 @@ const styles = StyleSheet.create({
     color: '#111827',
   },
   switchSub: {
-    fontSize: 11,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  summaryStrip: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  metricBox: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    alignItems: 'center',
-  },
-  metricValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  metricLabel: {
     fontSize: 11,
     color: '#6B7280',
     marginTop: 2,
@@ -532,11 +767,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    marginRight: 8,
   },
   deviceName: {
     fontSize: 14,
     fontWeight: '700',
     color: '#111827',
+    flexShrink: 1,
   },
   tagChip: {
     backgroundColor: '#F0FDF4',
@@ -553,7 +790,7 @@ const styles = StyleSheet.create({
   },
   rssiText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   macText: {
     fontSize: 11,
@@ -564,7 +801,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     borderRadius: 3,
     overflow: 'hidden',
-    marginTop: 4,
+    marginTop: 2,
   },
   barFill: {
     height: '100%',

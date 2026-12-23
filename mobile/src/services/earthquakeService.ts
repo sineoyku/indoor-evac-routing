@@ -12,6 +12,7 @@ const M_BLOCK_LON = 27.045;
 const MAX_DISTANCE_KM = 80;
 const MIN_MAGNITUDE = 4.0;
 const MAX_EVENT_AGE_MS = 120000;
+const FETCH_TIMEOUT_MS = 5000;
 
 function toRadians(deg: number): number {
   return (deg * Math.PI) / 180;
@@ -39,6 +40,9 @@ export function calculateDistanceKm(
 }
 
 export async function checkNearbyEarthquake(): Promise<SeismicEvent | null> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   try {
     const startTime = new Date(Date.now() - MAX_EVENT_AGE_MS).toISOString();
     const url =
@@ -49,7 +53,7 @@ export async function checkNearbyEarthquake(): Promise<SeismicEvent | null> {
       `&maxradiuskm=${MAX_DISTANCE_KM}` +
       `&minmagnitude=${MIN_MAGNITUDE}`;
 
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
       return null;
     }
@@ -83,5 +87,7 @@ export async function checkNearbyEarthquake(): Promise<SeismicEvent | null> {
     return null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

@@ -1,25 +1,36 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getNodeLabel } from '../algorithms/reverseDijkstra';
+import {
+  NetworkXGraph,
+  getFloorForRoomId,
+  isCorridorNodeId,
+} from '../types/evacuation';
+import { formatLocationHeading } from '../utils/labels';
 
 interface ShakingScreenProps {
   currentRoomId: string;
+  graph?: NetworkXGraph;
   onShakingStopped: () => void;
 }
 
 export function ShakingScreen({
   currentRoomId,
+  graph,
   onShakingStopped,
 }: ShakingScreenProps) {
+  const floor = getFloorForRoomId(currentRoomId, graph);
+  const locationLabel = formatLocationHeading(floor, currentRoomId, graph);
+  const isCorridor = isCorridorNodeId(currentRoomId, graph);
+  const guidanceText = isCorridor
+    ? `You are in ${locationLabel}. Move away from windows and take cover near a structural wall until shaking stops completely. Do not use staircases or elevators.`
+    : `Stay safely inside ${locationLabel} until shaking stops completely. Do not enter corridors, staircases, or elevators.`;
+
   return (
     <View style={styles.shakingContainer}>
       <View style={styles.shakingCard}>
         <Text style={styles.shakingEyebrow}>SHAKING DETECTED • PHASE 1</Text>
         <Text style={styles.shakingTitle}>Drop, Cover, Hold On</Text>
-        <Text style={styles.shakingBody}>
-          Stay inside {getNodeLabel(currentRoomId)} until shaking stops
-          completely. Do not enter corridors, staircases, or elevators.
-        </Text>
+        <Text style={styles.shakingBody}>{guidanceText}</Text>
         <TouchableOpacity
           style={styles.shakingActionBtn}
           onPress={onShakingStopped}
@@ -59,6 +70,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#111827',
     marginTop: 10,
+    textAlign: 'center',
   },
   shakingBody: {
     fontSize: 15,

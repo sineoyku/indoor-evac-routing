@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
-  Dimensions,
+  ActivityIndicator,
+  Alert,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
@@ -10,122 +10,878 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  OfflineCcrpPlan,
+  computeOfflineCcrpPlan,
+  resolveOfflineCcrpRoute,
+} from './src/algorithms/offlineCcrp';
 import { computeReverseDijkstra } from './src/algorithms/reverseDijkstra';
-import { DRAWER_WIDTH, SideDrawer } from './src/components/SideDrawer';
-import floor1Data from './src/data/floor1Graph.json';
+import mBlockGraphData from './src/data/mBlockGraph.json';
 import { BleTestScreen } from './src/screens/BleTestScreen';
+import { EntryScreen } from './src/screens/EntryScreen';
 import { ReportScreen } from './src/screens/ReportScreen';
 import { RouteScreen } from './src/screens/RouteScreen';
-import { ShakingScreen } from './src/screens/ShakingScreen';
 import {
-  requestBlePermissions,
-  resolveUserLocation,
+  BackendConnectionState,
+  SettingsScreen,
+} from './src/screens/SettingsScreen';
+import { ShakingScreen } from './src/screens/ShakingScreen';
+import { STUDENT_EMAIL_DOMAIN } from './src/services/authService';
+import {
+  CentralRouteResponse,
+  DEFAULT_BACKEND_URL,
+  FetchRouteOptions,
+  HazardItem,
+  HazardVoteCounts,
+  PresenceSource,
+  checkBackendHealth,
+  fetchCentralRoute,
+  fetchHazards,
+  getDeviceUserId,
+  reportHazardVote,
+  sendPresence,
+  setBackendBaseUrl,
+  triggerFreeze,
+} from './src/services/backendApiService';
+import {
+  LocalizationResult,
+  ensureContinuousBleScanStarted,
+  getCurrentLocalization,
+  hasBlePermissions,
+  isContinuousBleScanRunning,
+  stopContinuousBleScan,
+  waitForBluetoothReady,
 } from './src/services/bleLocalizationService';
 import { checkNearbyEarthquake } from './src/services/earthquakeService';
 import {
+  loadPersistedAppState,
+  savePersistedAppState,
+} from './src/services/localStorageService';
+import {
+  OfflineOccupancyOptions,
+  getInitialDemoTimeFromClock,
+  getOfflineOccupancy,
+  getRoomOfflineEstimate,
+} from './src/services/offlineOccupancyService';
+import {
+  AppMode,
+  AuthSession,
+  BuildingFloor,
+  DemoTimeConfig,
   EdgeState,
   NetworkXGraph,
+  OfflineRoutingMethod,
+  ROOMS_BY_FLOOR,
   ReportablePassage,
+  StoredStudentAccount,
+  getFloorForRoomId,
+  isCorridorNodeId,
 } from './src/types/evacuation';
+import {
+  formatDayName,
+  formatEdgeState,
+  formatExitLabel,
+  formatOccupancyMode,
+  formatTermLabel,
+} from './src/utils/labels';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const GRAPH = mBlockGraphData as NetworkXGraph;
 
-const GRAPH = floor1Data as NetworkXGraph;
+const INITIAL_BLE_DETECT_TIMEOUT_MS = 4500;
+const INITIAL_BLE_DETECT_POLL_MS = 400;
 
-const INITIAL_PASSAGES: ReportablePassage[] = [
-  {
-    id: 'stair_east',
-    title: 'East Staircase (Main)',
-    subtitle: 'Floor 1 → Ground Exit E • Beacon B4',
-    edgePairs: [
-      ['S_big_F1', 'S_big_F0'],
-      ['S_big_F0', 'S_big_F1'],
-    ],
-    state: 'normal',
-  },
-  {
-    id: 'corridor_c7_c8',
-    title: 'East Corridor Segment (c7–c8)',
-    subtitle: 'Near Room M101 • Beacon B3',
-    edgePairs: [
-      ['c7', 'c8'],
-      ['c8', 'c7'],
-    ],
-    state: 'uncertain',
-  },
-  {
-    id: 'stair_west',
-    title: 'West Staircase (Small)',
-    subtitle: 'Floor 1 → Ground Exit W • Beacon B1',
-    edgePairs: [
-      ['S_small_F1', 'S_small_F0'],
-      ['S_small_F0', 'S_small_F1'],
-    ],
-    state: 'blocked',
-  },
-  {
-    id: 'corridor_c3_c4',
-    title: 'Central Main Corridor (c3–c4)',
-    subtitle: 'Between M104 and Central Junction',
-    edgePairs: [
-      ['c3', 'c4'],
-      ['c4', 'c3'],
-    ],
-    state: 'normal',
-  },
-];
+interface PassageTemplate {
+  id: string;
+  floor: BuildingFloor;
+  title: string;
+  subtitle: string;
+  edgePairs: [string, string][];
+}
+
+type SeismicMonitorState =
+  | { kind: 'active' }
+  | { kind: 'paused' }
+  | { kind: 'detected'; magnitude: number; distanceKm: number };
+
+interface LastVoteEvent {
+  passageId: string;
+  floor: BuildingFloor;
+  mode: 'offline' | 'online' | 'unreachable';
+  effectiveState: EdgeState;
+  votes?: HazardVoteCounts;
+  minBlockVotes?: number;
+}
+
+function canonicalEdgeKey(u: string, v: string): string {
+  return u <= v ? `${u}<->${v}` : `${v}<->${u}`;
+}
+
+function extractStudentEmailPrefix(identifier: string): string {
+  const normalized = identifier.trim().toLowerCase();
+  if (normalized.endsWith(STUDENT_EMAIL_DOMAIN)) {
+    return normalized.slice(0, -STUDENT_EMAIL_DOMAIN.length);
+  }
+  return normalized;
+}
+
+/**
+ * Dynamically build reportable passages (stairs + main corridors / ground exits)
+ * for any floor (0..5) directly from the loaded M Block graph topology.
+ * Clean human-readable English labels — never exposes raw node IDs.
+ */
+function buildPassageTemplatesForFloor(
+  floor: BuildingFloor,
+  graph: NetworkXGraph
+): PassageTemplate[] {
+  const edgeExists = (u: string, v: string) =>
+    graph.edges.some(
+      (e) =>
+        (e.source === u && e.target === v) || (e.source === v && e.target === u)
+    );
+
+  const templates: PassageTemplate[] = [];
+
+  const pushIfPresent = (
+    id: string,
+    title: string,
+    subtitle: string,
+    u: string,
+    v: string
+  ) => {
+    if (edgeExists(u, v)) {
+      templates.push({
+        id,
+        floor,
+        title,
+        subtitle,
+        edgePairs: [
+          [u, v],
+          [v, u],
+        ],
+      });
+    }
+  };
+
+  if (floor === 0) {
+    pushIfPresent(
+      'f0_exit_main',
+      'East Main Exit',
+      'Ground Floor Main Entrance Atrium',
+      'c0_2',
+      'EXIT_MAIN'
+    );
+    pushIfPresent(
+      'f0_exit_south',
+      'South Emergency Exit',
+      'Ground Floor South Door',
+      'c0_s',
+      'EXIT_SOUTH'
+    );
+    pushIfPresent(
+      'f0_corr_north',
+      'North Lobby Corridor',
+      'Near M01 Amphitheatre & North Staircase',
+      'c0_n',
+      'c0_1'
+    );
+    pushIfPresent(
+      'f0_corr_south',
+      'Main Atrium – South Lobby Corridor',
+      'Between Main Atrium & South Staircase',
+      'c0_2',
+      'c0_s'
+    );
+    return templates;
+  }
+
+  // Floors 1..5: North & South downward stair flights + main corridor segments
+  pushIfPresent(
+    `f${floor}_stair_north`,
+    `North Staircase (Floor ${floor} → Floor ${floor - 1})`,
+    'Main North Stair Flight',
+    `S_north_F${floor}`,
+    `S_north_F${floor - 1}`
+  );
+  pushIfPresent(
+    `f${floor}_stair_south`,
+    `South Staircase (Floor ${floor} → Floor ${floor - 1})`,
+    'South Stair Flight',
+    `S_south_F${floor}`,
+    `S_south_F${floor - 1}`
+  );
+  pushIfPresent(
+    `f${floor}_corr_north`,
+    'North Corridor',
+    `Floor ${floor} North Wing • Near M${floor}01`,
+    `c${floor}_n`,
+    `c${floor}_1`
+  );
+
+  const centerNode = floor === 4 ? 'KOR' : `c${floor}_3`;
+  pushIfPresent(
+    `f${floor}_corr_mid`,
+    'Central Corridor',
+    `Floor ${floor} Central Corridor Line`,
+    `c${floor}_2`,
+    centerNode
+  );
+  pushIfPresent(
+    `f${floor}_corr_south`,
+    'South Corridor',
+    `Floor ${floor} South Wing • Near South Staircase`,
+    `c${floor}_5`,
+    `c${floor}_s`
+  );
+
+  return templates;
+}
+
+function formatQuorumStatus(
+  effectiveState: EdgeState,
+  votes: HazardVoteCounts,
+  minBlockVotes = 3
+): string {
+  if (effectiveState === 'blocked') {
+    return `Blocked (Confirmed • ${votes.blocked}/${minBlockVotes} votes)`;
+  }
+  if (effectiveState === 'uncertain') {
+    if (votes.blocked > 0) {
+      return `Uncertain (${votes.blocked}/${minBlockVotes} votes)`;
+    }
+    return `Uncertain (${votes.uncertain} uncertain votes)`;
+  }
+  return votes.total > 0 ? `Open (${votes.normal} open votes)` : 'Open';
+}
 
 export default function App() {
+  const { width: screenWidth } = useWindowDimensions();
+  const [deviceUserId, setDeviceUserId] = useState<string>(() =>
+    getDeviceUserId()
+  );
+  const [isStorageHydrated, setIsStorageHydrated] = useState<boolean>(false);
+  const [isDetectingInitialLocation, setIsDetectingInitialLocation] =
+    useState<boolean>(false);
+  const [isInitialDetectReady, setIsInitialDetectReady] =
+    useState<boolean>(false);
+
+  // null = Login / Register Screen, otherwise authenticated Student or Admin session
+  const [activeSession, setActiveSession] = useState<AuthSession | null>(null);
+  const [registeredStudents, setRegisteredStudents] = useState<
+    StoredStudentAccount[]
+  >([]);
+  const [lastStudentEmailPrefix, setLastStudentEmailPrefix] =
+    useState<string>('');
+  const [lastAdminUsername, setLastAdminUsername] = useState<string>('');
+  const [lastAuthRole, setLastAuthRole] = useState<AppMode>('student');
+  const appMode: AppMode | null = activeSession?.role ?? null;
+  const isAuthenticated = activeSession !== null;
   const [activeTab, setActiveTab] = useState<number>(0);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(false);
+  const [offlineRoutingMethod, setOfflineRoutingMethod] =
+    useState<OfflineRoutingMethod>('ccrp');
   const [isShakingPhase, setIsShakingPhase] = useState<boolean>(false);
-  const [currentRoomId, setCurrentRoomId] = useState<string>('M103');
-  const [passages, setPassages] =
-    useState<ReportablePassage[]>(INITIAL_PASSAGES);
-  const [seismicStatusText, setSeismicStatusText] =
-    useState<string>('USGS Feed Active');
+  const [currentRoomId, setCurrentRoomId] = useState<string>('M01');
+  const [isManualLocationOverride, setIsManualLocationOverride] =
+    useState<boolean>(false);
+  const [localizationInfo, setLocalizationInfo] =
+    useState<LocalizationResult | null>(null);
+
+  // Demo Year/Term/Day/Slot selector for presentation (default: off -> live device clock)
+  const [demoTime, setDemoTime] = useState<DemoTimeConfig>(() => ({
+    enabled: false,
+    ...getInitialDemoTimeFromClock(),
+  }));
+
+  // Per-edge local overrides & user votes across ALL 6 floors — always initialized empty (100% Open)
+  const [localPairStates, setLocalPairStates] = useState<
+    Record<string, EdgeState>
+  >({});
+  const [userPairVotes, setUserPairVotes] = useState<Record<string, EdgeState>>(
+    {}
+  );
+  const [serverHazards, setServerHazards] = useState<HazardItem[]>([]);
+
+  const [seismicState, setSeismicState] = useState<SeismicMonitorState>({
+    kind: 'active',
+  });
   const [lastTriggeredEventId, setLastTriggeredEventId] = useState<
     string | null
   >(null);
 
-  const drawerAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
-  const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const [backendUrl, setBackendUrl] = useState<string>(DEFAULT_BACKEND_URL);
+  const [reconnectNonce, setReconnectNonce] = useState<number>(0);
+  const [backendConnected, setBackendConnected] = useState<boolean>(false);
+  const [activeBackendUsers, setActiveBackendUsers] = useState<number | null>(
+    null
+  );
+  const [isOccupancyFrozen, setIsOccupancyFrozen] = useState<boolean>(false);
+  const [centralRoute, setCentralRoute] = useState<CentralRouteResponse | null>(
+    null
+  );
+  const [lastVoteEvent, setLastVoteEvent] = useState<LastVoteEvent | null>(null);
 
+  const detectedFloor: BuildingFloor = useMemo(
+    () => getFloorForRoomId(currentRoomId, GRAPH),
+    [currentRoomId]
+  );
+
+  const [reportFloor, setReportFloor] = useState<BuildingFloor>(detectedFloor);
+
+  useEffect(() => {
+    setReportFloor(detectedFloor);
+  }, [detectedFloor]);
+
+  const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const activeTabRef = useRef<number>(activeTab);
+  activeTabRef.current = activeTab;
+  const syncSeqRef = useRef<number>(0);
+  const prevDemoTimeKeyRef = useRef<string>(
+    `${demoTime.enabled}:${demoTime.year}:${demoTime.term}:${demoTime.day}:${demoTime.slot}`
+  );
+  const currentRoomRef = useRef<string>(currentRoomId);
+  currentRoomRef.current = currentRoomId;
+  const isManualOverrideRef = useRef<boolean>(isManualLocationOverride);
+  isManualOverrideRef.current = isManualLocationOverride;
+  const deviceUserIdRef = useRef<string>(deviceUserId);
+  deviceUserIdRef.current = deviceUserId;
+  const isAuthenticatedRef = useRef<boolean>(isAuthenticated);
+  isAuthenticatedRef.current = isAuthenticated;
+  const isOfflineRef = useRef<boolean>(isOffline);
+  isOfflineRef.current = isOffline;
+  const backendConnectedRef = useRef<boolean>(backendConnected);
+  backendConnectedRef.current = backendConnected;
+  const localizationInfoRef = useRef<LocalizationResult | null>(
+    localizationInfo
+  );
+  localizationInfoRef.current = localizationInfo;
+  const demoTimeRef = useRef<DemoTimeConfig>(demoTime);
+  demoTimeRef.current = demoTime;
+  const initialDetectDoneRef = useRef<boolean>(false);
+  const isInitialDetectFinishedRef = useRef<boolean>(false);
+  const isDetectingInitialLocationRef = useRef<boolean>(
+    isDetectingInitialLocation
+  );
+  isDetectingInitialLocationRef.current = isDetectingInitialLocation;
+  const initialDetectPollRef = useRef<ReturnType<typeof setInterval> | null>(
+    null
+  );
+  const initialDetectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+
+  const clearInitialDetectTimers = useCallback(() => {
+    if (initialDetectPollRef.current !== null) {
+      clearInterval(initialDetectPollRef.current);
+      initialDetectPollRef.current = null;
+    }
+    if (initialDetectTimeoutRef.current !== null) {
+      clearTimeout(initialDetectTimeoutRef.current);
+      initialDetectTimeoutRef.current = null;
+    }
+  }, []);
+
+  const finishInitialDetection = useCallback(() => {
+    clearInitialDetectTimers();
+    isInitialDetectFinishedRef.current = true;
+    isDetectingInitialLocationRef.current = false;
+    setIsDetectingInitialLocation(false);
+    setIsInitialDetectReady(true);
+  }, [clearInitialDetectTimers]);
+
+  const activeOccupancyOptions = useMemo<OfflineOccupancyOptions | undefined>(
+    () =>
+      demoTime.enabled
+        ? {
+            term: demoTime.term,
+            day: demoTime.day,
+            slot: demoTime.slot,
+            year: demoTime.year,
+          }
+        : undefined,
+    [demoTime.day, demoTime.enabled, demoTime.slot, demoTime.term, demoTime.year]
+  );
+
+  const getCurrentRouteTimeOptions = useCallback((): FetchRouteOptions | undefined => {
+    const dt = demoTimeRef.current;
+    if (!dt.enabled) {
+      return undefined;
+    }
+    return {
+      term: dt.term,
+      day: dt.day,
+      slot: dt.slot,
+      year: dt.year,
+    };
+  }, []);
+
+  const syncWithBackend = useCallback(
+    async (
+      roomId: string,
+      source: PresenceSource,
+      usedChunks?: number | null
+    ) => {
+      if (isOfflineRef.current) {
+        return;
+      }
+
+      const seq = ++syncSeqRef.current;
+
+      const presenceResp = await sendPresence(
+        deviceUserId,
+        roomId,
+        source,
+        usedChunks
+      );
+      if (isOfflineRef.current || seq !== syncSeqRef.current) {
+        return;
+      }
+
+      const routeTimeOptions = getCurrentRouteTimeOptions();
+      const [routeResp, hazardsResp] = await Promise.all([
+        fetchCentralRoute(roomId, 'student', routeTimeOptions),
+        fetchHazards(),
+      ]);
+      if (
+        isOfflineRef.current ||
+        seq !== syncSeqRef.current ||
+        roomId !== currentRoomRef.current
+      ) {
+        return;
+      }
+
+      if (routeResp) {
+        setBackendConnected(true);
+        setCentralRoute(routeResp);
+        setIsOccupancyFrozen(routeResp.occupancySummary.frozen);
+        if (presenceResp) {
+          setActiveBackendUsers(presenceResp.total_active_users);
+        } else if (hazardsResp) {
+          setActiveBackendUsers(hazardsResp.active_users);
+        }
+        if (hazardsResp) {
+          setServerHazards(hazardsResp.hazards);
+        }
+      } else {
+        setBackendConnected(false);
+        setCentralRoute(null);
+        setIsOccupancyFrozen(false);
+      }
+    },
+    [deviceUserId, getCurrentRouteTimeOptions]
+  );
+
+  // Hydrate persisted state from cross-platform AsyncStorage once on startup
   useEffect(() => {
     let isMounted = true;
 
-    const runBleCycle = async () => {
-      if (activeTab === 2) {
-        return;
-      }
-      const hasPermission = await requestBlePermissions();
-      if (!hasPermission || !isMounted) {
-        return;
-      }
-      const loc = await resolveUserLocation(isOffline, currentRoomId);
+    const hydrateStorage = async () => {
+      const persisted = await loadPersistedAppState(GRAPH);
       if (!isMounted) {
         return;
       }
-      if (loc.source !== 'manual-fallback') {
-        setCurrentRoomId(loc.roomId);
+
+      currentRoomRef.current = persisted.currentRoomId;
+      isManualOverrideRef.current = persisted.isManualLocationOverride;
+      deviceUserIdRef.current = persisted.deviceUserId;
+      isAuthenticatedRef.current = persisted.activeSession !== null;
+
+      setCurrentRoomId(persisted.currentRoomId);
+      setIsManualLocationOverride(persisted.isManualLocationOverride);
+      setLocalPairStates(persisted.localPairStates);
+      setUserPairVotes(persisted.userPairVotes);
+      setBackendUrl(persisted.backendUrl);
+      setDeviceUserId(persisted.deviceUserId);
+      setActiveSession(persisted.activeSession);
+      setRegisteredStudents(persisted.registeredStudents);
+      setLastStudentEmailPrefix(persisted.lastStudentEmailPrefix);
+      setLastAdminUsername(persisted.lastAdminUsername);
+      setLastAuthRole(persisted.lastAuthRole);
+      setIsStorageHydrated(true);
+    };
+
+    hydrateStorage();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Auto-save persisted fields whenever they change (strictly gated on hydration)
+  useEffect(() => {
+    if (!isStorageHydrated) {
+      return;
+    }
+
+    savePersistedAppState({
+      currentRoomId,
+      isManualLocationOverride,
+      localPairStates,
+      userPairVotes,
+      backendUrl,
+      deviceUserId,
+      activeSession,
+      registeredStudents,
+      lastStudentEmailPrefix,
+      lastAdminUsername,
+      lastAuthRole,
+    });
+  }, [
+    isStorageHydrated,
+    currentRoomId,
+    isManualLocationOverride,
+    localPairStates,
+    userPairVotes,
+    backendUrl,
+    deviceUserId,
+    activeSession,
+    registeredStudents,
+    lastStudentEmailPrefix,
+    lastAdminUsername,
+    lastAuthRole,
+  ]);
+
+  // Smart Initial BLE Detection Window: runs once after storage hydration and sign-in
+  // to prevent showing a transient default M01 when nearby Kontakt.io BLE beacons are present.
+  useEffect(() => {
+    if (!isStorageHydrated || !isAuthenticated || initialDetectDoneRef.current) {
+      return;
+    }
+    initialDetectDoneRef.current = true;
+
+    // 1. Persisted manual room lock -> 0 ms wait, display saved class immediately
+    if (isManualOverrideRef.current) {
+      finishInitialDetection();
+      return;
+    }
+
+    let isMounted = true;
+
+    const runInitialBleDetection = async () => {
+      await ensureContinuousBleScanStarted();
+      if (
+        !isMounted ||
+        isInitialDetectFinishedRef.current ||
+        isManualOverrideRef.current
+      ) {
+        return;
+      }
+
+      // Wait for iOS CoreBluetooth (Unknown/Resetting -> PoweredOn/PoweredOff/Unauthorized)
+      // to settle before evaluating adapter state and permissions.
+      const btState = await waitForBluetoothReady(1800);
+      if (
+        !isMounted ||
+        isInitialDetectFinishedRef.current ||
+        isManualOverrideRef.current
+      ) {
+        return;
+      }
+
+      const permissionsOk = await hasBlePermissions();
+      if (
+        !isMounted ||
+        isInitialDetectFinishedRef.current ||
+        isManualOverrideRef.current
+      ) {
+        return;
+      }
+
+      // 2a. Bluetooth off or permissions missing -> open immediately with default M01
+      if (!permissionsOk || btState !== 'PoweredOn') {
+        finishInitialDetection();
+        return;
+      }
+
+      // Guarantee scanning is active now that CoreBluetooth has transitioned to PoweredOn
+      if (!isContinuousBleScanRunning()) {
+        await ensureContinuousBleScanStarted({ requestPermission: false });
+        if (
+          !isMounted ||
+          isInitialDetectFinishedRef.current ||
+          isManualOverrideRef.current
+        ) {
+          return;
+        }
+      }
+
+      // If a Kontakt.io beacon packet already arrived during startup, apply immediately
+      const immediateLoc = getCurrentLocalization(currentRoomRef.current);
+      if (immediateLoc.source === 'on-device-ble') {
+        currentRoomRef.current = immediateLoc.roomId;
+        setCurrentRoomId(immediateLoc.roomId);
+        localizationInfoRef.current = immediateLoc;
+        setLocalizationInfo(immediateLoc);
+        finishInitialDetection();
+        return;
+      }
+
+      // 2b. Bluetooth PoweredOn + permissions OK -> poll every 400 ms up to 4500 ms
+      isDetectingInitialLocationRef.current = true;
+      setIsDetectingInitialLocation(true);
+
+      const pollForFirstBeacon = () => {
+        if (
+          !isMounted ||
+          isInitialDetectFinishedRef.current ||
+          isManualOverrideRef.current
+        ) {
+          clearInitialDetectTimers();
+          return;
+        }
+
+        const loc = getCurrentLocalization(currentRoomRef.current);
+        if (loc.source === 'on-device-ble') {
+          currentRoomRef.current = loc.roomId;
+          setCurrentRoomId(loc.roomId);
+          localizationInfoRef.current = loc;
+          setLocalizationInfo(loc);
+          finishInitialDetection();
+        }
+      };
+
+      initialDetectPollRef.current = setInterval(
+        pollForFirstBeacon,
+        INITIAL_BLE_DETECT_POLL_MS
+      );
+
+      initialDetectTimeoutRef.current = setTimeout(() => {
+        if (!isMounted || isInitialDetectFinishedRef.current) {
+          return;
+        }
+        // 4.5s timeout without Kontakt.io beacon -> continue with default M01
+        finishInitialDetection();
+      }, INITIAL_BLE_DETECT_TIMEOUT_MS);
+    };
+
+    runInitialBleDetection();
+
+    return () => {
+      isMounted = false;
+      clearInitialDetectTimers();
+      if (!isInitialDetectFinishedRef.current) {
+        initialDetectDoneRef.current = false;
+        isDetectingInitialLocationRef.current = false;
+        setIsDetectingInitialLocation(false);
+      }
+    };
+  }, [
+    clearInitialDetectTimers,
+    finishInitialDetection,
+    isAuthenticated,
+    isStorageHydrated,
+  ]);
+
+  // Initial / URL-change / Reconnect / Offline-toggle backend health check + route sync
+  useEffect(() => {
+    if (
+      !isStorageHydrated ||
+      !isAuthenticated ||
+      !isInitialDetectReady ||
+      isDetectingInitialLocation
+    ) {
+      return;
+    }
+
+    if (isOffline) {
+      syncSeqRef.current += 1;
+      setBackendConnected(false);
+      setCentralRoute(null);
+      setIsOccupancyFrozen(false);
+      return;
+    }
+
+    let isMounted = true;
+    const bootstrapBackend = async () => {
+      if (isDetectingInitialLocationRef.current) {
+        return;
+      }
+      const health = await checkBackendHealth();
+      if (
+        !isMounted ||
+        isOfflineRef.current ||
+        isDetectingInitialLocationRef.current
+      ) {
+        return;
+      }
+      if (health && health.status === 'ok') {
+        setBackendConnected(true);
+        setActiveBackendUsers(health.active_users);
+        setIsOccupancyFrozen(health.frozen);
+      } else {
+        setBackendConnected(false);
+        setCentralRoute(null);
+        setIsOccupancyFrozen(false);
+        return;
+      }
+
+      const activeSource: PresenceSource = isManualOverrideRef.current
+        ? 'manual-override'
+        : localizationInfoRef.current?.source ?? 'manual-fallback';
+      const chunks = isManualOverrideRef.current
+        ? undefined
+        : localizationInfoRef.current?.usedChunks;
+      await syncWithBackend(currentRoomRef.current, activeSource, chunks);
+    };
+
+    bootstrapBackend();
+
+    return () => {
+      isMounted = false;
+      syncSeqRef.current += 1;
+    };
+  }, [
+    isStorageHydrated,
+    isAuthenticated,
+    isInitialDetectReady,
+    isDetectingInitialLocation,
+    isOffline,
+    backendUrl,
+    reconnectNonce,
+    syncWithBackend,
+  ]);
+
+  // Immediately re-query Online CCRP route whenever Demo Year/Term/Day/Slot actually changes
+  useEffect(() => {
+    const nextKey = `${demoTime.enabled}:${demoTime.year}:${demoTime.term}:${demoTime.day}:${demoTime.slot}`;
+    if (nextKey === prevDemoTimeKeyRef.current) {
+      return;
+    }
+    prevDemoTimeKeyRef.current = nextKey;
+
+    if (
+      !isAuthenticatedRef.current ||
+      isOfflineRef.current ||
+      !isInitialDetectFinishedRef.current ||
+      isDetectingInitialLocationRef.current
+    ) {
+      return;
+    }
+    const activeSource: PresenceSource = isManualOverrideRef.current
+      ? 'manual-override'
+      : localizationInfoRef.current?.source ?? 'manual-fallback';
+    const chunks = isManualOverrideRef.current
+      ? undefined
+      : localizationInfoRef.current?.usedChunks;
+    syncWithBackend(currentRoomRef.current, activeSource, chunks);
+  }, [
+    demoTime.enabled,
+    demoTime.year,
+    demoTime.term,
+    demoTime.day,
+    demoTime.slot,
+    syncWithBackend,
+  ]);
+
+  // Freeze server occupancy immediately when Shaking (Phase 1) starts in online mode
+  useEffect(() => {
+    if (!isAuthenticated || !isShakingPhase || isOffline) {
+      return;
+    }
+    let isMounted = true;
+    const freezeOnShake = async () => {
+      const resp = await triggerFreeze(getCurrentRouteTimeOptions());
+      if (!isMounted || isOfflineRef.current) {
+        return;
+      }
+      if (resp && resp.frozen) {
+        setBackendConnected(true);
+        setIsOccupancyFrozen(true);
+      }
+    };
+    freezeOnShake();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, isShakingPhase, isOffline, getCurrentRouteTimeOptions]);
+
+  // Start the continuous singleton BLE scanner when hydrated and signed in
+  useEffect(() => {
+    if (!isStorageHydrated || !isAuthenticated) {
+      return;
+    }
+    ensureContinuousBleScanStarted();
+    return () => {
+      stopContinuousBleScan();
+    };
+  }, [isAuthenticated, isStorageHydrated]);
+
+  // 5-second localization read + central presence/CCRP route sync
+  useEffect(() => {
+    if (
+      !isStorageHydrated ||
+      !isAuthenticated ||
+      !isInitialDetectReady ||
+      isDetectingInitialLocation
+    ) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const runBleSyncCycle = async (shouldSyncBackend: boolean) => {
+      if (isDetectingInitialLocationRef.current) {
+        return;
+      }
+      await ensureContinuousBleScanStarted({ requestPermission: false });
+      if (!isMounted || isDetectingInitialLocationRef.current) {
+        return;
+      }
+
+      const loc = getCurrentLocalization(currentRoomRef.current);
+      setLocalizationInfo(loc);
+
+      let effectiveRoom = currentRoomRef.current;
+      let presenceSource: PresenceSource = 'manual-override';
+      let usedChunks: number | undefined;
+
+      if (!isManualOverrideRef.current) {
+        if (loc.source !== 'manual-fallback') {
+          effectiveRoom = loc.roomId;
+          setCurrentRoomId(loc.roomId);
+          currentRoomRef.current = loc.roomId;
+        }
+        presenceSource = loc.source;
+        usedChunks = loc.usedChunks;
+      }
+
+      if (
+        shouldSyncBackend &&
+        !isOfflineRef.current &&
+        !isDetectingInitialLocationRef.current
+      ) {
+        await syncWithBackend(effectiveRoom, presenceSource, usedChunks);
       }
     };
 
-    runBleCycle();
-    const bleInterval = setInterval(runBleCycle, 6000);
+    // Initial tick reads BLE locally without duplicating bootstrapBackend's syncWithBackend
+    runBleSyncCycle(false);
+    const bleInterval = setInterval(() => {
+      runBleSyncCycle(true);
+    }, 5000);
 
     return () => {
       isMounted = false;
       clearInterval(bleInterval);
     };
-  }, [isOffline, currentRoomId, activeTab]);
+  }, [
+    isStorageHydrated,
+    isAuthenticated,
+    isInitialDetectReady,
+    isDetectingInitialLocation,
+    isOffline,
+    syncWithBackend,
+  ]);
 
+  // USGS Earthquake feed polling
   useEffect(() => {
+    if (!isStorageHydrated || !isAuthenticated) {
+      return;
+    }
     if (isOffline) {
-      setSeismicStatusText('Paused (Offline)');
+      setSeismicState({ kind: 'paused' });
       return;
     }
 
@@ -137,15 +893,17 @@ export default function App() {
         return;
       }
       if (event) {
-        setSeismicStatusText(
-          `M${event.magnitude.toFixed(1)} (${event.distanceKm} km)`
-        );
+        setSeismicState({
+          kind: 'detected',
+          magnitude: event.magnitude,
+          distanceKm: event.distanceKm,
+        });
         if (event.id !== lastTriggeredEventId) {
           setLastTriggeredEventId(event.id);
           setIsShakingPhase(true);
         }
       } else {
-        setSeismicStatusText('USGS Feed Active');
+        setSeismicState({ kind: 'active' });
       }
     };
 
@@ -156,105 +914,797 @@ export default function App() {
       isMounted = false;
       clearInterval(intervalId);
     };
-  }, [isOffline, lastTriggeredEventId]);
+  }, [isAuthenticated, isOffline, isStorageHydrated, lastTriggeredEventId]);
 
-  const openDrawer = () => {
-    setDrawerOpen(true);
-    Animated.timing(drawerAnim, {
-      toValue: 0,
-      duration: 240,
-      useNativeDriver: true,
-    }).start();
-  };
+  const seismicStatusText = useMemo(() => {
+    if (seismicState.kind === 'paused') {
+      return 'Paused (Offline)';
+    }
+    if (seismicState.kind === 'detected') {
+      return `M${seismicState.magnitude.toFixed(1)} (${seismicState.distanceKm} km)`;
+    }
+    return 'USGS Feed Active';
+  }, [seismicState]);
 
-  const closeDrawer = () => {
-    Animated.timing(drawerAnim, {
-      toValue: -DRAWER_WIDTH,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => setDrawerOpen(false));
-  };
+  const handleAuthSuccess = useCallback(
+    (session: AuthSession, updatedStudents?: StoredStudentAccount[]) => {
+      const nextStudents = updatedStudents ?? registeredStudents;
+      const nextLastStudentEmailPrefix =
+        session.role === 'student'
+          ? extractStudentEmailPrefix(session.identifier)
+          : lastStudentEmailPrefix;
+      const nextLastAdminUsername =
+        session.role === 'admin' ? session.identifier : lastAdminUsername;
+      const nextLastAuthRole: AppMode = session.role;
+
+      isAuthenticatedRef.current = true;
+      setActiveSession(session);
+      if (updatedStudents) {
+        setRegisteredStudents(updatedStudents);
+      }
+      if (session.role === 'student') {
+        setLastStudentEmailPrefix(nextLastStudentEmailPrefix);
+      } else {
+        setLastAdminUsername(nextLastAdminUsername);
+      }
+      setLastAuthRole(nextLastAuthRole);
+      setActiveTab(0);
+      setIsShakingPhase(false);
+      setLastVoteEvent(null);
+
+      savePersistedAppState({
+        currentRoomId: currentRoomRef.current,
+        isManualLocationOverride: isManualOverrideRef.current,
+        localPairStates,
+        userPairVotes,
+        backendUrl,
+        deviceUserId: deviceUserIdRef.current,
+        activeSession: session,
+        registeredStudents: nextStudents,
+        lastStudentEmailPrefix: nextLastStudentEmailPrefix,
+        lastAdminUsername: nextLastAdminUsername,
+        lastAuthRole: nextLastAuthRole,
+      });
+
+      requestAnimationFrame(() => {
+        pagerRef.current?.scrollTo({ x: 0, animated: false });
+      });
+    },
+    [
+      backendUrl,
+      lastAdminUsername,
+      lastStudentEmailPrefix,
+      localPairStates,
+      registeredStudents,
+      userPairVotes,
+    ]
+  );
+
+  const handleLogout = useCallback(() => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out and return to the sign-in screen?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: () => {
+            syncSeqRef.current += 1;
+            isAuthenticatedRef.current = false;
+            setActiveSession(null);
+            setActiveTab(0);
+            setIsShakingPhase(false);
+            setLastVoteEvent(null);
+
+            savePersistedAppState({
+              currentRoomId: currentRoomRef.current,
+              isManualLocationOverride: isManualOverrideRef.current,
+              localPairStates,
+              userPairVotes,
+              backendUrl,
+              deviceUserId: deviceUserIdRef.current,
+              activeSession: null,
+              registeredStudents,
+              lastStudentEmailPrefix,
+              lastAdminUsername,
+              lastAuthRole,
+            });
+          },
+        },
+      ]
+    );
+  }, [
+    backendUrl,
+    lastAdminUsername,
+    lastAuthRole,
+    lastStudentEmailPrefix,
+    localPairStates,
+    registeredStudents,
+    userPairVotes,
+  ]);
+
+  const handleShakingStopped = useCallback(() => {
+    setIsShakingPhase(false);
+    setActiveTab(0);
+    pagerRef.current?.scrollTo({ x: 0, animated: false });
+    requestAnimationFrame(() => {
+      pagerRef.current?.scrollTo({ x: 0, animated: false });
+    });
+  }, []);
+
+  // Keep horizontal pager aligned when viewport width changes (rotation / split view / foldables)
+  useEffect(() => {
+    if (screenWidth > 0 && appMode !== null && !isShakingPhase) {
+      pagerRef.current?.scrollTo({
+        x: activeTabRef.current * screenWidth,
+        animated: false,
+      });
+    }
+  }, [appMode, isShakingPhase, screenWidth]);
 
   const handleTabPress = (index: number) => {
-    setActiveTab(index);
-    pagerRef.current?.scrollTo({ x: index * SCREEN_WIDTH, animated: true });
+    const maxTabIndex = appMode === 'student' ? 1 : 3;
+    const safeIndex = Math.max(0, Math.min(maxTabIndex, index));
+    setActiveTab(safeIndex);
+    pagerRef.current?.scrollTo({ x: safeIndex * screenWidth, animated: true });
   };
 
   const handlePagerScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const pageIndex = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+    if (screenWidth <= 0) {
+      return;
+    }
+    const maxTabIndex = appMode === 'student' ? 1 : 3;
+    const rawIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+    const pageIndex = Math.max(0, Math.min(maxTabIndex, rawIndex));
     if (pageIndex !== activeTab) {
       setActiveTab(pageIndex);
     }
   };
 
-  const updatePassageState = (id: string, newState: EdgeState) => {
-    setPassages((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, state: newState } : item))
-    );
-  };
+  const handleManualSelectRoom = useCallback(
+    (roomId: string) => {
+      setIsManualLocationOverride(true);
+      isManualOverrideRef.current = true;
+      setCurrentRoomId(roomId);
+      currentRoomRef.current = roomId;
 
-  const edgeOverrides = useMemo(() => {
+      if (
+        !isInitialDetectFinishedRef.current ||
+        isDetectingInitialLocationRef.current
+      ) {
+        finishInitialDetection();
+      }
+
+      if (!isOfflineRef.current) {
+        syncWithBackend(roomId, 'manual-override', undefined);
+      }
+    },
+    [finishInitialDetection, syncWithBackend]
+  );
+
+  const handleReturnToAutoBle = useCallback(() => {
+    setIsManualLocationOverride(false);
+    isManualOverrideRef.current = false;
+
+    const latestBle = localizationInfoRef.current;
+    if (latestBle && latestBle.source !== 'manual-fallback') {
+      setCurrentRoomId(latestBle.roomId);
+      currentRoomRef.current = latestBle.roomId;
+      if (!isOfflineRef.current) {
+        syncWithBackend(
+          latestBle.roomId,
+          latestBle.source,
+          latestBle.usedChunks
+        );
+      }
+    } else if (!isOfflineRef.current) {
+      syncWithBackend(currentRoomRef.current, 'manual-fallback', undefined);
+    }
+  }, [syncWithBackend]);
+
+  const handleApplyBackendUrl = useCallback((rawUrl: string) => {
+    const normalized = setBackendBaseUrl(rawUrl);
+    isOfflineRef.current = false;
+    setIsOffline(false);
+    setBackendUrl(normalized);
+    setReconnectNonce((prev) => prev + 1);
+  }, []);
+
+  const handleResetLocalData = useCallback(() => {
+    if (
+      !isInitialDetectFinishedRef.current ||
+      isDetectingInitialLocationRef.current
+    ) {
+      finishInitialDetection();
+    }
+
+    currentRoomRef.current = 'M01';
+    isManualOverrideRef.current = false;
+
+    setCurrentRoomId('M01');
+    setIsManualLocationOverride(false);
+    setLocalPairStates({});
+    setUserPairVotes({});
+    setLastVoteEvent(null);
+
+    savePersistedAppState({
+      currentRoomId: 'M01',
+      isManualLocationOverride: false,
+      localPairStates: {},
+      userPairVotes: {},
+      backendUrl,
+      deviceUserId,
+      activeSession,
+      registeredStudents,
+      lastStudentEmailPrefix,
+      lastAdminUsername,
+      lastAuthRole,
+    });
+
+    if (!isOfflineRef.current) {
+      syncWithBackend('M01', 'manual-fallback', undefined);
+    }
+  }, [
+    activeSession,
+    backendUrl,
+    deviceUserId,
+    finishInitialDetection,
+    lastAdminUsername,
+    lastAuthRole,
+    lastStudentEmailPrefix,
+    registeredStudents,
+    syncWithBackend,
+  ]);
+
+  const isEffectiveOffline = isOffline || !backendConnected || !centralRoute;
+
+  const backendStatus: BackendConnectionState = isOffline
+    ? 'offline'
+    : backendConnected
+      ? 'connected'
+      : 'unreachable';
+
+  // Build active floor's reportable passages dynamically with live quorum or offline overrides.
+  // Initial state is guaranteed 100% 'normal' (Open) for every passage across all 6 floors.
+  const reportPassages: ReportablePassage[] = useMemo(() => {
+    const templates = buildPassageTemplatesForFloor(reportFloor, GRAPH);
+    const hazardByKey = new Map<string, HazardItem>();
+    serverHazards.forEach((h) => {
+      hazardByKey.set(canonicalEdgeKey(h.edge[0], h.edge[1]), h);
+    });
+
+    return templates.map((tpl) => {
+      const [u, v] = tpl.edgePairs[0];
+      const key = canonicalEdgeKey(u, v);
+      const userVote = userPairVotes[key];
+
+      if (!isEffectiveOffline) {
+        const match = hazardByKey.get(key);
+        if (match) {
+          return {
+            ...tpl,
+            state: match.effective_state,
+            votes: match.votes,
+            userVote,
+            quorumStatusText: formatQuorumStatus(
+              match.effective_state,
+              match.votes
+            ),
+          };
+        }
+        return {
+          ...tpl,
+          state: 'normal',
+          userVote,
+        };
+      }
+
+      const localState = localPairStates[key] ?? 'normal';
+      return {
+        ...tpl,
+        state: localState,
+        userVote,
+        quorumStatusText:
+          localState !== 'normal' ? 'Offline (Local Override)' : undefined,
+      };
+    });
+  }, [
+    isEffectiveOffline,
+    localPairStates,
+    reportFloor,
+    serverHazards,
+    userPairVotes,
+  ]);
+
+  const updatePassageState = useCallback(
+    async (targetPassage: ReportablePassage, newState: EdgeState) => {
+      const [edgeFrom, edgeTo] = targetPassage.edgePairs[0];
+      const key = canonicalEdgeKey(edgeFrom, edgeTo);
+      const floor = (targetPassage.floor ?? reportFloor) as BuildingFloor;
+
+      setUserPairVotes((prev) => ({ ...prev, [key]: newState }));
+
+      if (isOfflineRef.current || !backendConnectedRef.current) {
+        setLocalPairStates((prev) => ({ ...prev, [key]: newState }));
+        setLastVoteEvent({
+          passageId: targetPassage.id,
+          floor,
+          mode: isOfflineRef.current ? 'offline' : 'unreachable',
+          effectiveState: newState,
+        });
+        return;
+      }
+
+      const voteResp = await reportHazardVote(
+        deviceUserId,
+        edgeFrom,
+        edgeTo,
+        newState
+      );
+
+      if (isOfflineRef.current) {
+        return;
+      }
+
+      if (voteResp) {
+        setBackendConnected(true);
+        setServerHazards((prev) => {
+          const filtered = prev.filter(
+            (h) => canonicalEdgeKey(h.edge[0], h.edge[1]) !== key
+          );
+          return [
+            ...filtered,
+            {
+              edge: voteResp.edge,
+              effective_state: voteResp.effective_state,
+              votes: voteResp.votes,
+            },
+          ];
+        });
+        setLastVoteEvent({
+          passageId: targetPassage.id,
+          floor,
+          mode: 'online',
+          effectiveState: voteResp.effective_state,
+          votes: voteResp.votes,
+          minBlockVotes: voteResp.quorum.min_block_votes,
+        });
+
+        const seq = ++syncSeqRef.current;
+        const roomAtRequest = currentRoomRef.current;
+        const refreshedRoute = await fetchCentralRoute(
+          roomAtRequest,
+          'student',
+          getCurrentRouteTimeOptions()
+        );
+        if (
+          refreshedRoute &&
+          !isOfflineRef.current &&
+          seq === syncSeqRef.current &&
+          roomAtRequest === currentRoomRef.current
+        ) {
+          setCentralRoute(refreshedRoute);
+          setIsOccupancyFrozen(refreshedRoute.occupancySummary.frozen);
+        }
+      } else {
+        setBackendConnected(false);
+        backendConnectedRef.current = false;
+        setCentralRoute(null);
+        setIsOccupancyFrozen(false);
+        setLocalPairStates((prev) => ({ ...prev, [key]: newState }));
+        setLastVoteEvent({
+          passageId: targetPassage.id,
+          floor,
+          mode: 'unreachable',
+          effectiveState: newState,
+        });
+      }
+    },
+    [deviceUserId, getCurrentRouteTimeOptions, reportFloor]
+  );
+
+  const lastVoteFeedback = useMemo<string | null>(() => {
+    if (!lastVoteEvent) {
+      return null;
+    }
+    const templates = buildPassageTemplatesForFloor(lastVoteEvent.floor, GRAPH);
+    const matched = templates.find((tpl) => tpl.id === lastVoteEvent.passageId);
+    const displayName = matched?.title ?? '';
+    const stateLabel = formatEdgeState(lastVoteEvent.effectiveState);
+    const isStudent = appMode === 'student';
+
+    if (lastVoteEvent.mode === 'offline') {
+      return isStudent
+        ? `${displayName}: Updated to ${stateLabel}`
+        : `${displayName}: ${stateLabel} (Local Override)`;
+    }
+
+    if (lastVoteEvent.mode === 'online' && lastVoteEvent.votes) {
+      if (isStudent) {
+        return `${displayName}: Reported as ${stateLabel}`;
+      }
+      const quorumText = formatQuorumStatus(
+        lastVoteEvent.effectiveState,
+        lastVoteEvent.votes,
+        lastVoteEvent.minBlockVotes
+      );
+      return `${displayName}: ${quorumText}`;
+    }
+
+    return isStudent
+      ? `${displayName}: Updated to ${stateLabel}`
+      : `${displayName}: Server unreachable • ${stateLabel} (Local)`;
+  }, [appMode, lastVoteEvent]);
+
+  // Convert canonical local pair overrides into directed edge override map (`u->v` & `v->u`)
+  const localEdgeOverrides = useMemo(() => {
     const map: Record<string, EdgeState> = {};
-    passages.forEach((p) => {
-      p.edgePairs.forEach(([src, tgt]) => {
-        map[`${src}->${tgt}`] = p.state;
-      });
+    Object.entries(localPairStates).forEach(([pairKey, st]) => {
+      const [u, v] = pairKey.split('<->');
+      if (u && v) {
+        map[`${u}->${v}`] = st;
+        map[`${v}->${u}`] = st;
+      }
     });
     return map;
-  }, [passages]);
+  }, [localPairStates]);
 
-  const routeResult = useMemo(
-    () => computeReverseDijkstra(GRAPH, currentRoomId, edgeOverrides, false),
-    [currentRoomId, edgeOverrides]
+  const effectiveEdgeOverrides = useMemo(() => {
+    if (!isEffectiveOffline && centralRoute) {
+      return centralRoute.edgeStates;
+    }
+    return localEdgeOverrides;
+  }, [centralRoute, isEffectiveOffline, localEdgeOverrides]);
+
+  const isStudentMode = appMode === 'student';
+  const shouldUseOfflineCcrp = isStudentMode || offlineRoutingMethod === 'ccrp';
+
+  const offlineOccupancySummary = useMemo(
+    () => getOfflineOccupancy(activeOccupancyOptions),
+    // Re-evaluate when toggling offline mode or updating demo time (never on currentRoomId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isEffectiveOffline, activeOccupancyOptions]
   );
+
+  // Building-wide on-device CCRP cache: computed asynchronously off the immediate render
+  // path (0 ms cold start after rAF; 80 ms debounce on subsequent updates) and intentionally
+  // independent of currentRoomId so switching classrooms via Change Class resolves in 0 ms.
+  const [offlineCcrpPlan, setOfflineCcrpPlan] =
+    useState<OfflineCcrpPlan | null>(null);
+  const offlineCcrpPlanRef = useRef<OfflineCcrpPlan | null>(null);
+  offlineCcrpPlanRef.current = offlineCcrpPlan;
+  const [isComputingOfflineCcrp, setIsComputingOfflineCcrp] =
+    useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isEffectiveOffline || !shouldUseOfflineCcrp) {
+      offlineCcrpPlanRef.current = null;
+      setOfflineCcrpPlan(null);
+      setIsComputingOfflineCcrp(false);
+      return;
+    }
+
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const debounceMs = offlineCcrpPlanRef.current === null ? 0 : 80;
+    setIsComputingOfflineCcrp(true);
+
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) {
+        return;
+      }
+      timerId = setTimeout(() => {
+        if (cancelled) {
+          return;
+        }
+        const roomOccupancyCounts: Record<string, number> = {};
+        Object.entries(offlineOccupancySummary.rooms).forEach(
+          ([roomId, est]) => {
+            if (est.count > 0) {
+              roomOccupancyCounts[roomId] = est.count;
+            }
+          }
+        );
+        const plan = computeOfflineCcrpPlan(
+          GRAPH,
+          roomOccupancyCounts,
+          localEdgeOverrides,
+          false
+        );
+        if (!cancelled) {
+          offlineCcrpPlanRef.current = plan;
+          setOfflineCcrpPlan(plan);
+          setIsComputingOfflineCcrp(false);
+        }
+      }, debounceMs);
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
+    };
+  }, [
+    isEffectiveOffline,
+    localEdgeOverrides,
+    offlineOccupancySummary,
+    shouldUseOfflineCcrp,
+  ]);
+
+  const isInitialRouteLoading =
+    isEffectiveOffline && shouldUseOfflineCcrp && offlineCcrpPlan === null;
+  const isComputingRoute =
+    isEffectiveOffline &&
+    shouldUseOfflineCcrp &&
+    isComputingOfflineCcrp &&
+    offlineCcrpPlan !== null;
+
+  const offlineRouteResult = useMemo(() => {
+    if (shouldUseOfflineCcrp && offlineCcrpPlan) {
+      return resolveOfflineCcrpRoute(
+        offlineCcrpPlan,
+        GRAPH,
+        currentRoomId,
+        localEdgeOverrides,
+        false
+      );
+    }
+    return computeReverseDijkstra(GRAPH, currentRoomId, localEdgeOverrides, false);
+  }, [
+    currentRoomId,
+    localEdgeOverrides,
+    offlineCcrpPlan,
+    shouldUseOfflineCcrp,
+  ]);
+
+  const activeRouteResult = useMemo(() => {
+    const baseRoute =
+      !isEffectiveOffline &&
+      centralRoute &&
+      centralRoute.roomId === currentRoomId
+        ? centralRoute.route
+        : offlineRouteResult;
+
+    const exitLabel = formatExitLabel(
+      baseRoute.targetExitId || baseRoute.targetExitLabel
+    );
+
+    return {
+      ...baseRoute,
+      targetExitLabel: exitLabel,
+    };
+  }, [centralRoute, currentRoomId, isEffectiveOffline, offlineRouteResult]);
+
+  const currentRoomOfflineEstimate = useMemo(
+    () => getRoomOfflineEstimate(currentRoomId, activeOccupancyOptions),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentRoomId, isEffectiveOffline, activeOccupancyOptions]
+  );
+
+  const isCorridorSelected = useMemo(
+    () => isCorridorNodeId(currentRoomId, GRAPH),
+    [currentRoomId]
+  );
+
+  const currentFloorOccupancy = useMemo(() => {
+    const floorRooms = ROOMS_BY_FLOOR[detectedFloor] ?? [];
+    let count = 0;
+    let capacity = 0;
+    floorRooms.forEach((roomId) => {
+      const est = offlineOccupancySummary.rooms[roomId];
+      if (est) {
+        count += est.count;
+        capacity += est.capacity;
+      }
+    });
+    return { count, capacity };
+  }, [detectedFloor, offlineOccupancySummary.rooms]);
+
+  // Student mode: clean, concise single-line occupancy indicator
+  const studentOccupancyLine = useMemo(() => {
+    if (isCorridorSelected) {
+      return `Floor ${detectedFloor} Est. Occupancy: ${currentFloorOccupancy.count} / ${currentFloorOccupancy.capacity} people`;
+    }
+    if (currentRoomOfflineEstimate.inBundle) {
+      return `Class Occupancy: ${currentRoomOfflineEstimate.count} / ${currentRoomOfflineEstimate.capacity} people`;
+    }
+    return 'Corridor Zone';
+  }, [
+    currentFloorOccupancy.capacity,
+    currentFloorOccupancy.count,
+    currentRoomOfflineEstimate,
+    detectedFloor,
+    isCorridorSelected,
+  ]);
+
+  // Admin / Developer mode: detailed forecast summary line
+  const demoLiveSummaryText = useMemo(() => {
+    const termDisplay = formatTermLabel(offlineOccupancySummary.term);
+    const dayDisplay = formatDayName(offlineOccupancySummary.day);
+
+    const roomPart = isDetectingInitialLocation
+      ? 'Detecting location...'
+      : isCorridorSelected
+        ? `Floor ${detectedFloor} Corridor (Floor: ${currentFloorOccupancy.count}/${currentFloorOccupancy.capacity})`
+        : currentRoomOfflineEstimate.inBundle
+          ? `${currentRoomId}: ${currentRoomOfflineEstimate.count}/${currentRoomOfflineEstimate.capacity} people`
+          : `Floor ${detectedFloor} Corridor`;
+    return `${termDisplay} ${offlineOccupancySummary.year} • ${dayDisplay} ${offlineOccupancySummary.slot} → ${roomPart} • Building: ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} people (×${offlineOccupancySummary.growthMultiplier.toFixed(2)})`;
+  }, [
+    currentFloorOccupancy.capacity,
+    currentFloorOccupancy.count,
+    currentRoomId,
+    currentRoomOfflineEstimate,
+    detectedFloor,
+    isCorridorSelected,
+    isDetectingInitialLocation,
+    offlineOccupancySummary,
+  ]);
+
+  const occupancyHeadline = useMemo(() => {
+    if (!isEffectiveOffline && centralRoute) {
+      const sum = centralRoute.occupancySummary;
+      const modeName = formatOccupancyMode(sum.occupancyMode);
+      const frozenTag = sum.frozen ? `${modeName} • FROZEN` : modeName;
+
+      return `Building Occupancy (${frozenTag}): ${sum.totalEvacuees} people`;
+    }
+    if (currentRoomOfflineEstimate.inBundle) {
+      const confPct = Math.round(currentRoomOfflineEstimate.confidence * 100);
+      return `${currentRoomId} Est. Occupancy: ${currentRoomOfflineEstimate.count}/${currentRoomOfflineEstimate.capacity} people (Confidence: ${confPct}%)`;
+    }
+    return `Floor ${detectedFloor} Corridor Zone • Floor Total: ${currentFloorOccupancy.count}/${currentFloorOccupancy.capacity} people`;
+  }, [
+    centralRoute,
+    currentFloorOccupancy.capacity,
+    currentFloorOccupancy.count,
+    currentRoomId,
+    currentRoomOfflineEstimate,
+    detectedFloor,
+    isEffectiveOffline,
+  ]);
+
+  const occupancyDetail = useMemo(() => {
+    if (!isEffectiveOffline && centralRoute) {
+      const sum = centralRoute.occupancySummary;
+      const roomSnippet = currentRoomOfflineEstimate.inBundle
+        ? ` • ${currentRoomId} KNN: ~${currentRoomOfflineEstimate.count}/${currentRoomOfflineEstimate.capacity}`
+        : '';
+      return `CCRP: ${sum.computationTimeMs.toFixed(1)} ms • Mean Egress: ${sum.meanSeconds.toFixed(1)} s${roomSnippet}`;
+    }
+
+    const termDisplay = formatTermLabel(offlineOccupancySummary.term);
+    const dayDisplay = formatDayName(offlineOccupancySummary.day);
+    if (offlineCcrpPlan && shouldUseOfflineCcrp) {
+      const sum = offlineCcrpPlan.summary;
+      const compMs = Math.round(sum.computationTimeMs);
+      const meanS = Math.round(sum.meanSeconds);
+      const lastS = Math.round(sum.lastSeconds);
+      return `On-Device CCRP: ~${compMs} ms • Mean: ${meanS}s • Last: ${lastS}s • M Block KNN: ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} (${termDisplay} ${offlineOccupancySummary.year} ${dayDisplay} ${offlineOccupancySummary.slot})`;
+    }
+    return `M Block Total (Offline KNN): ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} people • ${termDisplay} ${offlineOccupancySummary.year} ${dayDisplay} ${offlineOccupancySummary.slot}`;
+  }, [
+    centralRoute,
+    currentRoomId,
+    currentRoomOfflineEstimate,
+    isEffectiveOffline,
+    offlineCcrpPlan,
+    offlineOccupancySummary,
+    shouldUseOfflineCcrp,
+  ]);
+
+  const localizationBadgeText = useMemo(() => {
+    if (isDetectingInitialLocation) {
+      return 'Scanning BLE...';
+    }
+    if (isManualLocationOverride) {
+      return 'Manual Override';
+    }
+    if (
+      localizationInfo?.source === 'on-device-ble' &&
+      localizationInfo.usedChunks !== undefined &&
+      localizationInfo.maxChunks !== undefined
+    ) {
+      return `BLE ${localizationInfo.usedChunks}/${localizationInfo.maxChunks}`;
+    }
+    if (localizationInfo?.source === 'server-ml') {
+      return `Server ML (${localizationInfo.confidence}%)`;
+    }
+    if (isEffectiveOffline) {
+      return 'Offline Fallback';
+    }
+    return 'BLE Standby';
+  }, [
+    isDetectingInitialLocation,
+    isEffectiveOffline,
+    isManualLocationOverride,
+    localizationInfo,
+  ]);
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="dark-content" />
+      {!isStorageHydrated ? (
+        <SafeAreaView
+          style={styles.safeAreaEntry}
+          edges={['top', 'left', 'right', 'bottom']}>
+          <StatusBar barStyle="dark-content" />
+          <View style={styles.hydrationContainer}>
+            <ActivityIndicator size="large" color="#111827" />
+            <Text style={styles.hydrationTitle}>M Block Evacuation</Text>
+          </View>
+        </SafeAreaView>
+      ) : appMode === null ? (
+        <SafeAreaView
+          style={styles.safeAreaEntry}
+          edges={['top', 'left', 'right', 'bottom']}>
+          <StatusBar barStyle="dark-content" />
+          <EntryScreen
+            registeredStudents={registeredStudents}
+            initialRole={lastAuthRole}
+            initialStudentUsername={lastStudentEmailPrefix}
+            initialAdminUsername={lastAdminUsername}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        </SafeAreaView>
+      ) : (
+        <SafeAreaView
+          style={styles.safeAreaMain}
+          edges={['top', 'left', 'right', 'bottom']}>
+          <StatusBar barStyle="dark-content" />
 
         <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {isStudentMode ? 'M Block Evacuation' : 'M Block • Admin'}
+            </Text>
+            {isStudentMode ? (
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                Izmir University of Economics
+              </Text>
+            ) : (
+              <View style={styles.adminSubRow}>
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor: isEffectiveOffline
+                        ? '#D97706'
+                        : '#16A34A',
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.adminStatusSub,
+                    { color: isEffectiveOffline ? '#B45309' : '#15803D' },
+                  ]}>
+                  {isEffectiveOffline ? 'Offline' : 'Live'}
+                </Text>
+                {demoTime.enabled ? (
+                  <Text style={styles.adminDemoTag}>
+                    • DEMO {demoTime.year}
+                  </Text>
+                ) : null}
+              </View>
+            )}
+          </View>
+
           <TouchableOpacity
-            onPress={openDrawer}
-            style={styles.menuButton}
-            activeOpacity={0.7}>
-            <View style={styles.hamburgerLine} />
-            <View style={[styles.hamburgerLine, { width: 14 }]} />
-            <View style={styles.hamburgerLine} />
+            style={styles.logoutPill}
+            onPress={handleLogout}
+            activeOpacity={0.8}>
+            <Text style={styles.logoutPillText}>Log Out</Text>
           </TouchableOpacity>
-
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>M Block Evacuation</Text>
-            <Text style={styles.headerSubtitle}>
-              Izmir University of Economics
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.connectionPill,
-              isOffline ? styles.pillOffline : styles.pillOnline,
-            ]}>
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: isOffline ? '#D97706' : '#16A34A' },
-              ]}
-            />
-            <Text
-              style={[
-                styles.connectionText,
-                { color: isOffline ? '#B45309' : '#15803D' },
-              ]}>
-              {isOffline ? 'Offline' : 'Live'}
-            </Text>
-          </View>
         </View>
 
         {isShakingPhase ? (
           <ShakingScreen
             currentRoomId={currentRoomId}
-            onShakingStopped={() => setIsShakingPhase(false)}
+            graph={GRAPH}
+            onShakingStopped={handleShakingStopped}
           />
         ) : (
           <ScrollView
@@ -265,133 +1715,193 @@ export default function App() {
             onMomentumScrollEnd={handlePagerScroll}
             style={styles.pager}>
             <RouteScreen
+              appMode={appMode}
               graph={GRAPH}
-              activeFloor={1}
+              activeFloor={detectedFloor}
+              detectedFloor={detectedFloor}
               currentRoomId={currentRoomId}
-              routeResult={routeResult}
-              edgeOverrides={edgeOverrides}
-              isOffline={isOffline}
-              onPressReportHint={() => handleTabPress(1)}
+              routeResult={activeRouteResult}
+              edgeOverrides={effectiveEdgeOverrides}
+              isOffline={isEffectiveOffline}
+              localizationBadgeText={localizationBadgeText}
+              isManualLocationOverride={isManualLocationOverride}
+              isDetectingInitialLocation={isDetectingInitialLocation}
+              isInitialRouteLoading={isInitialRouteLoading}
+              isComputingRoute={isComputingRoute}
+              onSelectRoomManual={handleManualSelectRoom}
+              onReturnToAutoBle={handleReturnToAutoBle}
+              studentOccupancyLine={studentOccupancyLine}
+              occupancyHeadline={occupancyHeadline}
+              occupancyDetail={occupancyDetail}
+              demoTime={demoTime}
+              onChangeDemoTime={setDemoTime}
+              demoLiveSummaryText={demoLiveSummaryText}
             />
 
             <ReportScreen
-              passages={passages}
+              appMode={appMode}
+              activeFloor={detectedFloor}
+              selectedFloor={reportFloor}
+              onSelectFloor={setReportFloor}
+              passages={reportPassages}
               onUpdatePassageState={updatePassageState}
+              isOnlineVoting={!isEffectiveOffline}
+              lastVoteFeedback={lastVoteFeedback}
             />
 
-            <BleTestScreen />
+            {!isStudentMode ? <BleTestScreen /> : null}
+
+            {!isStudentMode ? (
+              <SettingsScreen
+                signedInIdentifier={activeSession?.identifier}
+                isManualLocationOverride={isManualLocationOverride}
+                isOffline={isOffline}
+                onToggleOffline={setIsOffline}
+                offlineRoutingMethod={offlineRoutingMethod}
+                onChangeOfflineRoutingMethod={setOfflineRoutingMethod}
+                isShakingPhase={isShakingPhase}
+                onToggleShaking={setIsShakingPhase}
+                seismicStatusText={seismicStatusText}
+                backendUrl={backendUrl}
+                onApplyBackendUrl={handleApplyBackendUrl}
+                backendStatus={backendStatus}
+                activeBackendUsers={activeBackendUsers}
+                isOccupancyFrozen={isOccupancyFrozen}
+                onResetLocalData={handleResetLocalData}
+              />
+            ) : null}
           </ScrollView>
         )}
 
-        <View style={styles.bottomBar}>
-          <TouchableOpacity
-            style={styles.tabItem}
-            onPress={() => handleTabPress(0)}
-            activeOpacity={0.8}>
-            <View
-              style={[
-                styles.tabIndicator,
-                activeTab === 0 && styles.tabIndicatorActive,
-              ]}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                activeTab === 0 && styles.tabLabelActive,
-              ]}>
-              Route
-            </Text>
-          </TouchableOpacity>
+        {!isShakingPhase ? (
+          <View style={styles.bottomBar}>
+            <TouchableOpacity
+              style={styles.tabItem}
+              onPress={() => handleTabPress(0)}
+              activeOpacity={0.8}>
+              <View
+                style={[
+                  styles.tabIndicator,
+                  activeTab === 0 && styles.tabIndicatorActive,
+                ]}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 0 && styles.tabLabelActive,
+                ]}>
+                Route
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.tabItem}
-            onPress={() => handleTabPress(1)}
-            activeOpacity={0.8}>
-            <View
-              style={[
-                styles.tabIndicator,
-                activeTab === 1 && styles.tabIndicatorActive,
-              ]}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                activeTab === 1 && styles.tabLabelActive,
-              ]}>
-              Report
-            </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.tabItem}
+              onPress={() => handleTabPress(1)}
+              activeOpacity={0.8}>
+              <View
+                style={[
+                  styles.tabIndicator,
+                  activeTab === 1 && styles.tabIndicatorActive,
+                ]}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 1 && styles.tabLabelActive,
+                ]}>
+                Report
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.tabItem}
-            onPress={() => handleTabPress(2)}
-            activeOpacity={0.8}>
-            <View
-              style={[
-                styles.tabIndicator,
-                activeTab === 2 && styles.tabIndicatorActive,
-              ]}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                activeTab === 2 && styles.tabLabelActive,
-              ]}>
-              BLE Test
-            </Text>
-          </TouchableOpacity>
-        </View>
+            {!isStudentMode ? (
+              <>
+                <TouchableOpacity
+                  style={styles.tabItem}
+                  onPress={() => handleTabPress(2)}
+                  activeOpacity={0.8}>
+                  <View
+                    style={[
+                      styles.tabIndicator,
+                      activeTab === 2 && styles.tabIndicatorActive,
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      activeTab === 2 && styles.tabLabelActive,
+                    ]}>
+                    BLE Test
+                  </Text>
+                </TouchableOpacity>
 
-        <SideDrawer
-          visible={drawerOpen}
-          drawerAnim={drawerAnim}
-          onClose={closeDrawer}
-          currentRoomId={currentRoomId}
-          onSelectRoom={setCurrentRoomId}
-          isOffline={isOffline}
-          onToggleOffline={setIsOffline}
-          isShakingPhase={isShakingPhase}
-          onToggleShaking={setIsShakingPhase}
-          seismicStatusText={seismicStatusText}
-        />
-      </SafeAreaView>
+                <TouchableOpacity
+                  style={styles.tabItem}
+                  onPress={() => handleTabPress(3)}
+                  activeOpacity={0.8}>
+                  <View
+                    style={[
+                      styles.tabIndicator,
+                      activeTab === 3 && styles.tabIndicatorActive,
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      activeTab === 3 && styles.tabLabelActive,
+                    ]}>
+                    Settings
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        </SafeAreaView>
+      )}
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  safeAreaEntry: {
+    flex: 1,
+    backgroundColor: '#F4F5F7',
+  },
+  hydrationContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 24,
+  },
+  hydrationTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: -0.2,
+  },
+  safeAreaMain: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
   header: {
-    height: 60,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    gap: 8,
   },
-  menuButton: {
-    width: 36,
-    height: 36,
-    justifyContent: 'center',
-    gap: 5,
-  },
-  hamburgerLine: {
-    width: 20,
-    height: 2,
-    backgroundColor: '#111827',
-    borderRadius: 1,
-  },
-  headerCenter: {
-    alignItems: 'center',
+  headerLeft: {
+    flex: 1,
+    alignItems: 'flex-start',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 14.5,
+    fontWeight: '800',
     color: '#111827',
   },
   headerSubtitle: {
@@ -399,64 +1909,72 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 1,
   },
-  connectionPill: {
+  adminSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    gap: 6,
-  },
-  pillOnline: {
-    backgroundColor: '#F0FDF4',
-  },
-  pillOffline: {
-    backgroundColor: '#FFFBEB',
+    gap: 5,
+    marginTop: 2,
   },
   statusDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
   },
-  connectionText: {
-    fontSize: 12,
-    fontWeight: '600',
+  adminStatusSub: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  adminDemoTag: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+  logoutPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  logoutPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   pager: {
     flex: 1,
-    backgroundColor: '#F6F7F9',
+    backgroundColor: '#F4F5F7',
   },
   bottomBar: {
-    height: 58,
+    flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB',
-    flexDirection: 'row',
+    paddingBottom: 8,
   },
   tabItem: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 6,
   },
   tabIndicator: {
-    position: 'absolute',
-    top: 0,
-    width: 44,
+    width: 28,
     height: 3,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
+    borderRadius: 2,
     backgroundColor: 'transparent',
+    marginBottom: 6,
   },
   tabIndicatorActive: {
     backgroundColor: '#111827',
   },
   tabLabel: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#6B7280',
   },
   tabLabelActive: {
-    fontWeight: '700',
     color: '#111827',
   },
 });

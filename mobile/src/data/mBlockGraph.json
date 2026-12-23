@@ -1,0 +1,4916 @@
+{
+ "directed": true,
+ "multigraph": false,
+ "graph": {
+  "building": "IEU M Block (6 Floors: F0-F5)",
+  "version": 3,
+  "floors": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "dimensions_m": {
+   "width_x": 21.0,
+   "length_y": 44.0,
+   "floor_height_z": 4.0
+  },
+  "source_references": [
+   "IEU_M BLOK_KAT PLANLARI.dwg / M_blok_zemin..5_kat.pdf",
+   "ceng/m_blok_level0..5_graph.json (KAPITAG door width 1.15m F0-F4, 1.00m F5)",
+   "backend/data/offline_occupancy_bundle.json (35 rooms, total cap 1915)"
+  ],
+  "units": {
+   "length": "m",
+   "width": "m",
+   "flow_capacity": "persons/s",
+   "travel_time_s": "s"
+  },
+  "capacity_assumptions": "specific flow 1.3 p/m/s corridor & door, 1.1 stair; speeds 1.2 / 0.6 m/s; approximate, verify (SFPE)"
+ },
+ "nodes": [
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 0,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F0)",
+   "id": "S_north_F0"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 0,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F0)",
+   "id": "S_south_F0"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 0,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F0)",
+   "id": "Elev_F0"
+  },
+  {
+   "x": 10.5,
+   "y": 37.5,
+   "type": "corridor",
+   "floor": 0,
+   "label": "North Lobby (F0)",
+   "id": "c0_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.5,
+   "type": "corridor",
+   "floor": 0,
+   "label": "Upper Lobby (F0)",
+   "id": "c0_1"
+  },
+  {
+   "x": 10.5,
+   "y": 22.0,
+   "type": "corridor",
+   "floor": 0,
+   "label": "Main Atrium Lobby (F0)",
+   "id": "c0_2"
+  },
+  {
+   "x": 10.5,
+   "y": 5.5,
+   "type": "corridor",
+   "floor": 0,
+   "label": "South Lobby (F0)",
+   "id": "c0_s"
+  },
+  {
+   "x": 4.5,
+   "y": 28.25,
+   "type": "room",
+   "floor": 0,
+   "capacity": 105,
+   "box": [
+    0.5,
+    21.0,
+    8.5,
+    35.5
+   ],
+   "label": "Amfi M01",
+   "id": "M01"
+  },
+  {
+   "x": 8.5,
+   "y": 32.5,
+   "type": "door",
+   "floor": 0,
+   "width": 1.15,
+   "id": "d_M01_a"
+  },
+  {
+   "x": 8.5,
+   "y": 23.5,
+   "type": "door",
+   "floor": 0,
+   "width": 1.15,
+   "id": "d_M01_b"
+  },
+  {
+   "x": 18.7,
+   "y": 22.0,
+   "type": "exit",
+   "floor": 0,
+   "width": 2.4,
+   "box": [
+    16.8,
+    18.0,
+    20.6,
+    26.0
+   ],
+   "label": "East Main Exit",
+   "id": "EXIT_MAIN"
+  },
+  {
+   "x": 11.5,
+   "y": 1.8,
+   "type": "exit",
+   "floor": 0,
+   "width": 1.5,
+   "box": [
+    8.5,
+    0.4,
+    14.5,
+    3.2
+   ],
+   "label": "South Emergency Exit",
+   "id": "EXIT_SOUTH"
+  },
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 1,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F1)",
+   "id": "S_north_F1"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 1,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F1)",
+   "id": "S_south_F1"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 1,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F1)",
+   "id": "Elev_F1"
+  },
+  {
+   "x": 10.5,
+   "y": 37.5,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.25,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_1"
+  },
+  {
+   "x": 10.5,
+   "y": 25.5,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_2"
+  },
+  {
+   "x": 10.5,
+   "y": 19.0,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_3"
+  },
+  {
+   "x": 10.5,
+   "y": 15.0,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_4"
+  },
+  {
+   "x": 10.5,
+   "y": 9.75,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_5"
+  },
+  {
+   "x": 10.5,
+   "y": 5.0,
+   "type": "corridor",
+   "floor": 1,
+   "id": "c1_s"
+  },
+  {
+   "x": 4.5,
+   "y": 32.25,
+   "type": "room",
+   "floor": 1,
+   "capacity": 45,
+   "box": [
+    0.5,
+    29.0,
+    8.5,
+    35.5
+   ],
+   "label": "Room M101",
+   "id": "M101"
+  },
+  {
+   "x": 8.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M101"
+  },
+  {
+   "x": 4.5,
+   "y": 23.25,
+   "type": "room",
+   "floor": 1,
+   "capacity": 90,
+   "box": [
+    0.5,
+    18.0,
+    8.5,
+    28.5
+   ],
+   "label": "Room M102",
+   "id": "M102"
+  },
+  {
+   "x": 8.5,
+   "y": 26.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M102_a"
+  },
+  {
+   "x": 8.5,
+   "y": 20.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M102_b"
+  },
+  {
+   "x": 4.5,
+   "y": 12.25,
+   "type": "room",
+   "floor": 1,
+   "capacity": 90,
+   "box": [
+    0.5,
+    7.0,
+    8.5,
+    17.5
+   ],
+   "label": "Room M103",
+   "id": "M103"
+  },
+  {
+   "x": 8.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M103_a"
+  },
+  {
+   "x": 8.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M103_b"
+  },
+  {
+   "x": 16.5,
+   "y": 28.75,
+   "type": "room",
+   "floor": 1,
+   "capacity": 48,
+   "box": [
+    12.5,
+    22.0,
+    20.5,
+    35.5
+   ],
+   "label": "Room M105",
+   "id": "M105"
+  },
+  {
+   "x": 12.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M105_a"
+  },
+  {
+   "x": 12.5,
+   "y": 25.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M105_b"
+  },
+  {
+   "x": 16.5,
+   "y": 13.75,
+   "type": "room",
+   "floor": 1,
+   "capacity": 48,
+   "box": [
+    12.5,
+    7.0,
+    20.5,
+    20.5
+   ],
+   "label": "Room M104",
+   "id": "M104"
+  },
+  {
+   "x": 12.5,
+   "y": 18.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M104_a"
+  },
+  {
+   "x": 12.5,
+   "y": 10.0,
+   "type": "door",
+   "floor": 1,
+   "width": 1.15,
+   "id": "d_M104_b"
+  },
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 2,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F2)",
+   "id": "S_north_F2"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 2,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F2)",
+   "id": "S_south_F2"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 2,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F2)",
+   "id": "Elev_F2"
+  },
+  {
+   "x": 10.5,
+   "y": 37.5,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.25,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_1"
+  },
+  {
+   "x": 10.5,
+   "y": 26.25,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_2"
+  },
+  {
+   "x": 10.5,
+   "y": 20.5,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_3"
+  },
+  {
+   "x": 10.5,
+   "y": 15.0,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_4"
+  },
+  {
+   "x": 10.5,
+   "y": 9.5,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_5"
+  },
+  {
+   "x": 10.5,
+   "y": 5.0,
+   "type": "corridor",
+   "floor": 2,
+   "id": "c2_s"
+  },
+  {
+   "x": 4.5,
+   "y": 32.25,
+   "type": "room",
+   "floor": 2,
+   "capacity": 45,
+   "box": [
+    0.5,
+    29.0,
+    8.5,
+    35.5
+   ],
+   "label": "Room M201",
+   "id": "M201"
+  },
+  {
+   "x": 8.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M201"
+  },
+  {
+   "x": 4.5,
+   "y": 23.25,
+   "type": "room",
+   "floor": 2,
+   "capacity": 90,
+   "box": [
+    0.5,
+    18.0,
+    8.5,
+    28.5
+   ],
+   "label": "Room M202",
+   "id": "M202"
+  },
+  {
+   "x": 8.5,
+   "y": 26.0,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M202_a"
+  },
+  {
+   "x": 8.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M202_b"
+  },
+  {
+   "x": 4.5,
+   "y": 12.25,
+   "type": "room",
+   "floor": 2,
+   "capacity": 90,
+   "box": [
+    0.5,
+    7.0,
+    8.5,
+    17.5
+   ],
+   "label": "Room M203",
+   "id": "M203"
+  },
+  {
+   "x": 8.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M203_a"
+  },
+  {
+   "x": 8.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M203_b"
+  },
+  {
+   "x": 16.5,
+   "y": 30.25,
+   "type": "room",
+   "floor": 2,
+   "capacity": 42,
+   "box": [
+    12.5,
+    25.0,
+    20.5,
+    35.5
+   ],
+   "label": "Room M206",
+   "id": "M206"
+  },
+  {
+   "x": 12.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M206_a"
+  },
+  {
+   "x": 12.5,
+   "y": 26.5,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M206_b"
+  },
+  {
+   "x": 16.5,
+   "y": 21.5,
+   "type": "room",
+   "floor": 2,
+   "capacity": 36,
+   "box": [
+    12.5,
+    18.5,
+    20.5,
+    24.5
+   ],
+   "label": "Room M205",
+   "id": "M205"
+  },
+  {
+   "x": 12.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M205"
+  },
+  {
+   "x": 16.5,
+   "y": 12.5,
+   "type": "room",
+   "floor": 2,
+   "capacity": 54,
+   "box": [
+    12.5,
+    7.0,
+    20.5,
+    18.0
+   ],
+   "label": "Room M204",
+   "id": "M204"
+  },
+  {
+   "x": 12.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M204_a"
+  },
+  {
+   "x": 12.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 2,
+   "width": 1.15,
+   "id": "d_M204_b"
+  },
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 3,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F3)",
+   "id": "S_north_F3"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 3,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F3)",
+   "id": "S_south_F3"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 3,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F3)",
+   "id": "Elev_F3"
+  },
+  {
+   "x": 10.5,
+   "y": 37.5,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.25,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_1"
+  },
+  {
+   "x": 10.5,
+   "y": 26.25,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_2"
+  },
+  {
+   "x": 10.5,
+   "y": 20.5,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_3"
+  },
+  {
+   "x": 10.5,
+   "y": 15.0,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_4"
+  },
+  {
+   "x": 10.5,
+   "y": 9.5,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_5"
+  },
+  {
+   "x": 10.5,
+   "y": 5.0,
+   "type": "corridor",
+   "floor": 3,
+   "id": "c3_s"
+  },
+  {
+   "x": 4.5,
+   "y": 32.25,
+   "type": "room",
+   "floor": 3,
+   "capacity": 44,
+   "box": [
+    0.5,
+    29.0,
+    8.5,
+    35.5
+   ],
+   "label": "Room M301",
+   "id": "M301"
+  },
+  {
+   "x": 8.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M301"
+  },
+  {
+   "x": 4.5,
+   "y": 23.25,
+   "type": "room",
+   "floor": 3,
+   "capacity": 90,
+   "box": [
+    0.5,
+    18.0,
+    8.5,
+    28.5
+   ],
+   "label": "Room M302",
+   "id": "M302"
+  },
+  {
+   "x": 8.5,
+   "y": 26.0,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M302_a"
+  },
+  {
+   "x": 8.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M302_b"
+  },
+  {
+   "x": 4.5,
+   "y": 12.25,
+   "type": "room",
+   "floor": 3,
+   "capacity": 90,
+   "box": [
+    0.5,
+    7.0,
+    8.5,
+    17.5
+   ],
+   "label": "Room M303",
+   "id": "M303"
+  },
+  {
+   "x": 8.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M303_a"
+  },
+  {
+   "x": 8.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M303_b"
+  },
+  {
+   "x": 16.5,
+   "y": 30.25,
+   "type": "room",
+   "floor": 3,
+   "capacity": 42,
+   "box": [
+    12.5,
+    25.0,
+    20.5,
+    35.5
+   ],
+   "label": "Room M306",
+   "id": "M306"
+  },
+  {
+   "x": 12.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M306_a"
+  },
+  {
+   "x": 12.5,
+   "y": 26.5,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M306_b"
+  },
+  {
+   "x": 16.5,
+   "y": 21.5,
+   "type": "room",
+   "floor": 3,
+   "capacity": 36,
+   "box": [
+    12.5,
+    18.5,
+    20.5,
+    24.5
+   ],
+   "label": "Room M305",
+   "id": "M305"
+  },
+  {
+   "x": 12.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M305"
+  },
+  {
+   "x": 16.5,
+   "y": 12.5,
+   "type": "room",
+   "floor": 3,
+   "capacity": 54,
+   "box": [
+    12.5,
+    7.0,
+    20.5,
+    18.0
+   ],
+   "label": "Room M304",
+   "id": "M304"
+  },
+  {
+   "x": 12.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M304_a"
+  },
+  {
+   "x": 12.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 3,
+   "width": 1.15,
+   "id": "d_M304_b"
+  },
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 4,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F4)",
+   "id": "S_north_F4"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 4,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F4)",
+   "id": "S_south_F4"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 4,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F4)",
+   "id": "Elev_F4"
+  },
+  {
+   "x": 10.5,
+   "y": 37.5,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.25,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_1"
+  },
+  {
+   "x": 10.5,
+   "y": 26.25,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_2"
+  },
+  {
+   "x": 10.5,
+   "y": 20.5,
+   "type": "corridor",
+   "floor": 4,
+   "label": "Floor 4 Corridor (KOR)",
+   "id": "KOR"
+  },
+  {
+   "x": 10.5,
+   "y": 15.0,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_4"
+  },
+  {
+   "x": 10.5,
+   "y": 9.5,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_5"
+  },
+  {
+   "x": 10.5,
+   "y": 5.0,
+   "type": "corridor",
+   "floor": 4,
+   "id": "c4_s"
+  },
+  {
+   "x": 4.5,
+   "y": 32.25,
+   "type": "room",
+   "floor": 4,
+   "capacity": 44,
+   "box": [
+    0.5,
+    29.0,
+    8.5,
+    35.5
+   ],
+   "label": "Room M401",
+   "id": "M401"
+  },
+  {
+   "x": 8.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M401"
+  },
+  {
+   "x": 4.5,
+   "y": 23.25,
+   "type": "room",
+   "floor": 4,
+   "capacity": 90,
+   "box": [
+    0.5,
+    18.0,
+    8.5,
+    28.5
+   ],
+   "label": "Room M402",
+   "id": "M402"
+  },
+  {
+   "x": 8.5,
+   "y": 26.0,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M402_a"
+  },
+  {
+   "x": 8.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M402_b"
+  },
+  {
+   "x": 4.5,
+   "y": 12.25,
+   "type": "room",
+   "floor": 4,
+   "capacity": 90,
+   "box": [
+    0.5,
+    7.0,
+    8.5,
+    17.5
+   ],
+   "label": "Room M403",
+   "id": "M403"
+  },
+  {
+   "x": 8.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M403_a"
+  },
+  {
+   "x": 8.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M403_b"
+  },
+  {
+   "x": 16.5,
+   "y": 30.25,
+   "type": "room",
+   "floor": 4,
+   "capacity": 42,
+   "box": [
+    12.5,
+    25.0,
+    20.5,
+    35.5
+   ],
+   "label": "Room M406",
+   "id": "M406"
+  },
+  {
+   "x": 12.5,
+   "y": 32.25,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M406_a"
+  },
+  {
+   "x": 12.5,
+   "y": 26.5,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M406_b"
+  },
+  {
+   "x": 16.5,
+   "y": 21.5,
+   "type": "room",
+   "floor": 4,
+   "capacity": 36,
+   "box": [
+    12.5,
+    18.5,
+    20.5,
+    24.5
+   ],
+   "label": "Room M405",
+   "id": "M405"
+  },
+  {
+   "x": 12.5,
+   "y": 20.5,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M405"
+  },
+  {
+   "x": 16.5,
+   "y": 12.5,
+   "type": "room",
+   "floor": 4,
+   "capacity": 54,
+   "box": [
+    12.5,
+    7.0,
+    20.5,
+    18.0
+   ],
+   "label": "Room M404",
+   "id": "M404"
+  },
+  {
+   "x": 12.5,
+   "y": 15.0,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M404_a"
+  },
+  {
+   "x": 12.5,
+   "y": 9.5,
+   "type": "door",
+   "floor": 4,
+   "width": 1.15,
+   "id": "d_M404_b"
+  },
+  {
+   "x": 4.0,
+   "y": 39.5,
+   "type": "stair",
+   "floor": 5,
+   "box": [
+    0.5,
+    36.5,
+    7.5,
+    42.5
+   ],
+   "label": "North Staircase (F5)",
+   "id": "S_north_F5"
+  },
+  {
+   "x": 4.0,
+   "y": 3.75,
+   "type": "stair",
+   "floor": 5,
+   "box": [
+    0.5,
+    1.0,
+    7.5,
+    6.5
+   ],
+   "label": "South Staircase (F5)",
+   "id": "S_south_F5"
+  },
+  {
+   "x": 10.5,
+   "y": 41.35,
+   "type": "elevator",
+   "floor": 5,
+   "emergency_use": false,
+   "box": [
+    8.2,
+    39.5,
+    12.8,
+    43.2
+   ],
+   "label": "Elevator (F5)",
+   "id": "Elev_F5"
+  },
+  {
+   "x": 10.5,
+   "y": 38.0,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_n"
+  },
+  {
+   "x": 10.5,
+   "y": 32.75,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_1"
+  },
+  {
+   "x": 10.5,
+   "y": 27.0,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_2"
+  },
+  {
+   "x": 10.5,
+   "y": 21.25,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_3"
+  },
+  {
+   "x": 10.5,
+   "y": 15.5,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_4"
+  },
+  {
+   "x": 10.5,
+   "y": 9.75,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_5"
+  },
+  {
+   "x": 10.5,
+   "y": 5.0,
+   "type": "corridor",
+   "floor": 5,
+   "id": "c5_s"
+  },
+  {
+   "x": 4.5,
+   "y": 32.75,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    0.5,
+    30.0,
+    8.5,
+    35.5
+   ],
+   "label": "Room M501",
+   "id": "M501"
+  },
+  {
+   "x": 8.5,
+   "y": 32.75,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M501"
+  },
+  {
+   "x": 16.5,
+   "y": 32.75,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    12.5,
+    30.0,
+    20.5,
+    35.5
+   ],
+   "label": "Room M510",
+   "id": "M510"
+  },
+  {
+   "x": 12.5,
+   "y": 32.75,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M510"
+  },
+  {
+   "x": 4.5,
+   "y": 27.0,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    0.5,
+    24.25,
+    8.5,
+    29.75
+   ],
+   "label": "Room M502",
+   "id": "M502"
+  },
+  {
+   "x": 8.5,
+   "y": 27.0,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M502"
+  },
+  {
+   "x": 16.5,
+   "y": 27.0,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    12.5,
+    24.25,
+    20.5,
+    29.75
+   ],
+   "label": "Room M509",
+   "id": "M509"
+  },
+  {
+   "x": 12.5,
+   "y": 27.0,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M509"
+  },
+  {
+   "x": 4.5,
+   "y": 21.25,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    0.5,
+    18.5,
+    8.5,
+    24.0
+   ],
+   "label": "Room M503",
+   "id": "M503"
+  },
+  {
+   "x": 8.5,
+   "y": 21.25,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M503"
+  },
+  {
+   "x": 16.5,
+   "y": 21.25,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    12.5,
+    18.5,
+    20.5,
+    24.0
+   ],
+   "label": "Room M508",
+   "id": "M508"
+  },
+  {
+   "x": 12.5,
+   "y": 21.25,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M508"
+  },
+  {
+   "x": 4.5,
+   "y": 15.5,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    0.5,
+    12.75,
+    8.5,
+    18.25
+   ],
+   "label": "Room M504",
+   "id": "M504"
+  },
+  {
+   "x": 8.5,
+   "y": 15.5,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M504"
+  },
+  {
+   "x": 16.5,
+   "y": 15.5,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    12.5,
+    12.75,
+    20.5,
+    18.25
+   ],
+   "label": "Room M507",
+   "id": "M507"
+  },
+  {
+   "x": 12.5,
+   "y": 15.5,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M507"
+  },
+  {
+   "x": 4.5,
+   "y": 9.75,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    0.5,
+    7.0,
+    8.5,
+    12.5
+   ],
+   "label": "Room M505",
+   "id": "M505"
+  },
+  {
+   "x": 8.5,
+   "y": 9.75,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M505"
+  },
+  {
+   "x": 16.5,
+   "y": 9.75,
+   "type": "room",
+   "floor": 5,
+   "capacity": 40,
+   "box": [
+    12.5,
+    7.0,
+    20.5,
+    12.5
+   ],
+   "label": "Room M506",
+   "id": "M506"
+  },
+  {
+   "x": 12.5,
+   "y": 9.75,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M506"
+  },
+  {
+   "x": 17.15,
+   "y": 39.5,
+   "type": "room",
+   "floor": 5,
+   "capacity": 20,
+   "box": [
+    13.8,
+    36.5,
+    20.5,
+    42.5
+   ],
+   "label": "Room M511",
+   "id": "M511"
+  },
+  {
+   "x": 13.8,
+   "y": 38.0,
+   "type": "door",
+   "floor": 5,
+   "width": 1.0,
+   "id": "d_M511"
+  }
+ ],
+ "edges": [
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F0",
+   "target": "c0_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F0",
+   "target": "S_north_F1"
+  },
+  {
+   "length": 6.73,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F0",
+   "target": "c0_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F0",
+   "target": "S_south_F1"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "Elev_F0",
+   "target": "c0_n"
+  },
+  {
+   "length": 5.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 5,
+   "source": "c0_n",
+   "target": "c0_1"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c0_n",
+   "target": "S_north_F0"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "c0_n",
+   "target": "Elev_F0"
+  },
+  {
+   "length": 5.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 5,
+   "source": "c0_1",
+   "target": "c0_n"
+  },
+  {
+   "length": 10.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 9,
+   "source": "c0_1",
+   "target": "c0_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c0_1",
+   "target": "d_M01_a"
+  },
+  {
+   "length": 10.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 9,
+   "source": "c0_2",
+   "target": "c0_1"
+  },
+  {
+   "length": 16.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 14,
+   "source": "c0_2",
+   "target": "c0_s"
+  },
+  {
+   "length": 2.5,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 3,
+   "source": "c0_2",
+   "target": "d_M01_b"
+  },
+  {
+   "length": 8.2,
+   "type": "door",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 7,
+   "source": "c0_2",
+   "target": "EXIT_MAIN"
+  },
+  {
+   "length": 16.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.2,
+   "flow_capacity": 4.16,
+   "travel_time_s": 14,
+   "source": "c0_s",
+   "target": "c0_2"
+  },
+  {
+   "length": 6.73,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c0_s",
+   "target": "S_south_F0"
+  },
+  {
+   "length": 3.83,
+   "type": "door",
+   "state": "normal",
+   "width": 1.5,
+   "flow_capacity": 1.95,
+   "travel_time_s": 4,
+   "source": "c0_s",
+   "target": "EXIT_SOUTH"
+  },
+  {
+   "length": 5.84,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M01",
+   "target": "d_M01_a"
+  },
+  {
+   "length": 6.21,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "M01",
+   "target": "d_M01_b"
+  },
+  {
+   "length": 5.84,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M01_a",
+   "target": "M01"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M01_a",
+   "target": "c0_1"
+  },
+  {
+   "length": 6.21,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "d_M01_b",
+   "target": "M01"
+  },
+  {
+   "length": 2.5,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 3,
+   "source": "d_M01_b",
+   "target": "c0_2"
+  },
+  {
+   "length": 8.2,
+   "type": "door",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 7,
+   "source": "EXIT_MAIN",
+   "target": "c0_2"
+  },
+  {
+   "length": 3.83,
+   "type": "door",
+   "state": "normal",
+   "width": 1.5,
+   "flow_capacity": 1.95,
+   "travel_time_s": 4,
+   "source": "EXIT_SOUTH",
+   "target": "c0_s"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F1",
+   "target": "c1_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F1",
+   "target": "S_north_F0"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F1",
+   "target": "S_north_F2"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F1",
+   "target": "c1_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F1",
+   "target": "S_south_F0"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F1",
+   "target": "S_south_F2"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "Elev_F1",
+   "target": "c1_n"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c1_n",
+   "target": "c1_1"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c1_n",
+   "target": "S_north_F1"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "c1_n",
+   "target": "Elev_F1"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c1_1",
+   "target": "c1_n"
+  },
+  {
+   "length": 6.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "c1_1",
+   "target": "c1_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_1",
+   "target": "d_M101"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_1",
+   "target": "d_M105_a"
+  },
+  {
+   "length": 6.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "c1_2",
+   "target": "c1_1"
+  },
+  {
+   "length": 6.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "c1_2",
+   "target": "c1_3"
+  },
+  {
+   "length": 2.06,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_2",
+   "target": "d_M102_a"
+  },
+  {
+   "length": 2.06,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_2",
+   "target": "d_M105_b"
+  },
+  {
+   "length": 6.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 6,
+   "source": "c1_3",
+   "target": "c1_2"
+  },
+  {
+   "length": 4.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c1_3",
+   "target": "c1_4"
+  },
+  {
+   "length": 2.24,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_3",
+   "target": "d_M102_b"
+  },
+  {
+   "length": 2.24,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_3",
+   "target": "d_M104_a"
+  },
+  {
+   "length": 4.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c1_4",
+   "target": "c1_3"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c1_4",
+   "target": "c1_5"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_4",
+   "target": "d_M103_a"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c1_5",
+   "target": "c1_4"
+  },
+  {
+   "length": 4.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c1_5",
+   "target": "c1_s"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_5",
+   "target": "d_M103_b"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c1_5",
+   "target": "d_M104_b"
+  },
+  {
+   "length": 4.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c1_s",
+   "target": "c1_5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c1_s",
+   "target": "S_south_F1"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M101",
+   "target": "d_M101"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M101",
+   "target": "M101"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M101",
+   "target": "c1_1"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M102",
+   "target": "d_M102_a"
+  },
+  {
+   "length": 5.15,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M102",
+   "target": "d_M102_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M102_a",
+   "target": "M102"
+  },
+  {
+   "length": 2.06,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M102_a",
+   "target": "c1_2"
+  },
+  {
+   "length": 5.15,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M102_b",
+   "target": "M102"
+  },
+  {
+   "length": 2.24,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M102_b",
+   "target": "c1_3"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M103",
+   "target": "d_M103_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M103",
+   "target": "d_M103_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M103_a",
+   "target": "M103"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M103_a",
+   "target": "c1_4"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M103_b",
+   "target": "M103"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M103_b",
+   "target": "c1_5"
+  },
+  {
+   "length": 5.32,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M105",
+   "target": "d_M105_a"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M105",
+   "target": "d_M105_b"
+  },
+  {
+   "length": 5.32,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M105_a",
+   "target": "M105"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M105_a",
+   "target": "c1_1"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M105_b",
+   "target": "M105"
+  },
+  {
+   "length": 2.06,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M105_b",
+   "target": "c1_2"
+  },
+  {
+   "length": 5.84,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M104",
+   "target": "d_M104_a"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M104",
+   "target": "d_M104_b"
+  },
+  {
+   "length": 5.84,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M104_a",
+   "target": "M104"
+  },
+  {
+   "length": 2.24,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M104_a",
+   "target": "c1_3"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M104_b",
+   "target": "M104"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M104_b",
+   "target": "c1_5"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F2",
+   "target": "c2_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F2",
+   "target": "S_north_F1"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F2",
+   "target": "S_north_F3"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F2",
+   "target": "c2_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F2",
+   "target": "S_south_F1"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F2",
+   "target": "S_south_F3"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "Elev_F2",
+   "target": "c2_n"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_n",
+   "target": "c2_1"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c2_n",
+   "target": "S_north_F2"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "c2_n",
+   "target": "Elev_F2"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_1",
+   "target": "c2_n"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_1",
+   "target": "c2_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_1",
+   "target": "d_M201"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_1",
+   "target": "d_M206_a"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_2",
+   "target": "c2_1"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_2",
+   "target": "c2_3"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_2",
+   "target": "d_M202_a"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_2",
+   "target": "d_M206_b"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_3",
+   "target": "c2_2"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_3",
+   "target": "c2_4"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_3",
+   "target": "d_M202_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_3",
+   "target": "d_M205"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_4",
+   "target": "c2_3"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_4",
+   "target": "c2_5"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_4",
+   "target": "d_M203_a"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_4",
+   "target": "d_M204_a"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c2_5",
+   "target": "c2_4"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c2_5",
+   "target": "c2_s"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_5",
+   "target": "d_M203_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c2_5",
+   "target": "d_M204_b"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c2_s",
+   "target": "c2_5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c2_s",
+   "target": "S_south_F2"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M201",
+   "target": "d_M201"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M201",
+   "target": "M201"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M201",
+   "target": "c2_1"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M202",
+   "target": "d_M202_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M202",
+   "target": "d_M202_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M202_a",
+   "target": "M202"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M202_a",
+   "target": "c2_2"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M202_b",
+   "target": "M202"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M202_b",
+   "target": "c2_3"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M203",
+   "target": "d_M203_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M203",
+   "target": "d_M203_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M203_a",
+   "target": "M203"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M203_a",
+   "target": "c2_4"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M203_b",
+   "target": "M203"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M203_b",
+   "target": "c2_5"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M206",
+   "target": "d_M206_a"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M206",
+   "target": "d_M206_b"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M206_a",
+   "target": "M206"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M206_a",
+   "target": "c2_1"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M206_b",
+   "target": "M206"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M206_b",
+   "target": "c2_2"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M205",
+   "target": "d_M205"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M205",
+   "target": "M205"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M205",
+   "target": "c2_3"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M204",
+   "target": "d_M204_a"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M204",
+   "target": "d_M204_b"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M204_a",
+   "target": "M204"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M204_a",
+   "target": "c2_4"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M204_b",
+   "target": "M204"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M204_b",
+   "target": "c2_5"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F3",
+   "target": "c3_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F3",
+   "target": "S_north_F2"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F3",
+   "target": "S_north_F4"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F3",
+   "target": "c3_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F3",
+   "target": "S_south_F2"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F3",
+   "target": "S_south_F4"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "Elev_F3",
+   "target": "c3_n"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_n",
+   "target": "c3_1"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c3_n",
+   "target": "S_north_F3"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "c3_n",
+   "target": "Elev_F3"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_1",
+   "target": "c3_n"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_1",
+   "target": "c3_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_1",
+   "target": "d_M301"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_1",
+   "target": "d_M306_a"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_2",
+   "target": "c3_1"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_2",
+   "target": "c3_3"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_2",
+   "target": "d_M302_a"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_2",
+   "target": "d_M306_b"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_3",
+   "target": "c3_2"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_3",
+   "target": "c3_4"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_3",
+   "target": "d_M302_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_3",
+   "target": "d_M305"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_4",
+   "target": "c3_3"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_4",
+   "target": "c3_5"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_4",
+   "target": "d_M303_a"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_4",
+   "target": "d_M304_a"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c3_5",
+   "target": "c3_4"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c3_5",
+   "target": "c3_s"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_5",
+   "target": "d_M303_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c3_5",
+   "target": "d_M304_b"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c3_s",
+   "target": "c3_5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c3_s",
+   "target": "S_south_F3"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M301",
+   "target": "d_M301"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M301",
+   "target": "M301"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M301",
+   "target": "c3_1"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M302",
+   "target": "d_M302_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M302",
+   "target": "d_M302_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M302_a",
+   "target": "M302"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M302_a",
+   "target": "c3_2"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M302_b",
+   "target": "M302"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M302_b",
+   "target": "c3_3"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M303",
+   "target": "d_M303_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M303",
+   "target": "d_M303_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M303_a",
+   "target": "M303"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M303_a",
+   "target": "c3_4"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M303_b",
+   "target": "M303"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M303_b",
+   "target": "c3_5"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M306",
+   "target": "d_M306_a"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M306",
+   "target": "d_M306_b"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M306_a",
+   "target": "M306"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M306_a",
+   "target": "c3_1"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M306_b",
+   "target": "M306"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M306_b",
+   "target": "c3_2"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M305",
+   "target": "d_M305"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M305",
+   "target": "M305"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M305",
+   "target": "c3_3"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M304",
+   "target": "d_M304_a"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M304",
+   "target": "d_M304_b"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M304_a",
+   "target": "M304"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M304_a",
+   "target": "c3_4"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M304_b",
+   "target": "M304"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M304_b",
+   "target": "c3_5"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F4",
+   "target": "c4_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F4",
+   "target": "S_north_F3"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F4",
+   "target": "S_north_F5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F4",
+   "target": "c4_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F4",
+   "target": "S_south_F3"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F4",
+   "target": "S_south_F5"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "Elev_F4",
+   "target": "c4_n"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_n",
+   "target": "c4_1"
+  },
+  {
+   "length": 6.8,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c4_n",
+   "target": "S_north_F4"
+  },
+  {
+   "length": 3.85,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 4,
+   "source": "c4_n",
+   "target": "Elev_F4"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_1",
+   "target": "c4_n"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_1",
+   "target": "c4_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_1",
+   "target": "d_M401"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_1",
+   "target": "d_M406_a"
+  },
+  {
+   "length": 6.0,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_2",
+   "target": "c4_1"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_2",
+   "target": "KOR"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_2",
+   "target": "d_M402_a"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_2",
+   "target": "d_M406_b"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "KOR",
+   "target": "c4_2"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "KOR",
+   "target": "c4_4"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "KOR",
+   "target": "d_M402_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "KOR",
+   "target": "d_M405"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_4",
+   "target": "KOR"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_4",
+   "target": "c4_5"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_4",
+   "target": "d_M403_a"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_4",
+   "target": "d_M404_a"
+  },
+  {
+   "length": 5.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c4_5",
+   "target": "c4_4"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c4_5",
+   "target": "c4_s"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_5",
+   "target": "d_M403_b"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "c4_5",
+   "target": "d_M404_b"
+  },
+  {
+   "length": 4.5,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c4_s",
+   "target": "c4_5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c4_s",
+   "target": "S_south_F4"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M401",
+   "target": "d_M401"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M401",
+   "target": "M401"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M401",
+   "target": "c4_1"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M402",
+   "target": "d_M402_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M402",
+   "target": "d_M402_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M402_a",
+   "target": "M402"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M402_a",
+   "target": "c4_2"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M402_b",
+   "target": "M402"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M402_b",
+   "target": "KOR"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M403",
+   "target": "d_M403_a"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M403",
+   "target": "d_M403_b"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M403_a",
+   "target": "M403"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M403_a",
+   "target": "c4_4"
+  },
+  {
+   "length": 4.85,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M403_b",
+   "target": "M403"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M403_b",
+   "target": "c4_5"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M406",
+   "target": "d_M406_a"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M406",
+   "target": "d_M406_b"
+  },
+  {
+   "length": 4.47,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M406_a",
+   "target": "M406"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M406_a",
+   "target": "c4_1"
+  },
+  {
+   "length": 5.48,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M406_b",
+   "target": "M406"
+  },
+  {
+   "length": 2.02,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M406_b",
+   "target": "c4_2"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M405",
+   "target": "d_M405"
+  },
+  {
+   "length": 4.12,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M405",
+   "target": "M405"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M405",
+   "target": "KOR"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M404",
+   "target": "d_M404_a"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "M404",
+   "target": "d_M404_b"
+  },
+  {
+   "length": 4.72,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M404_a",
+   "target": "M404"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M404_a",
+   "target": "c4_4"
+  },
+  {
+   "length": 5.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "d_M404_b",
+   "target": "M404"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.15,
+   "flow_capacity": 1.49,
+   "travel_time_s": 2,
+   "source": "d_M404_b",
+   "target": "c4_5"
+  },
+  {
+   "length": 6.67,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "S_north_F5",
+   "target": "c5_n"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.8,
+   "flow_capacity": 1.98,
+   "travel_time_s": 18,
+   "source": "S_north_F5",
+   "target": "S_north_F4"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "S_south_F5",
+   "target": "c5_s"
+  },
+  {
+   "length": 10.3,
+   "type": "stair",
+   "state": "normal",
+   "slope_deg": 26,
+   "width": 1.6,
+   "flow_capacity": 1.76,
+   "travel_time_s": 18,
+   "source": "S_south_F5",
+   "target": "S_south_F4"
+  },
+  {
+   "length": 3.35,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 3,
+   "source": "Elev_F5",
+   "target": "c5_n"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_n",
+   "target": "c5_1"
+  },
+  {
+   "length": 6.67,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.4,
+   "flow_capacity": 3.12,
+   "travel_time_s": 6,
+   "source": "c5_n",
+   "target": "S_north_F5"
+  },
+  {
+   "length": 3.35,
+   "type": "elevator",
+   "state": "normal",
+   "emergency_use": false,
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 3,
+   "source": "c5_n",
+   "target": "Elev_F5"
+  },
+  {
+   "length": 3.3,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 3,
+   "source": "c5_n",
+   "target": "d_M511"
+  },
+  {
+   "length": 5.25,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_1",
+   "target": "c5_n"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_1",
+   "target": "c5_2"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_1",
+   "target": "d_M501"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_1",
+   "target": "d_M510"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_2",
+   "target": "c5_1"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_2",
+   "target": "c5_3"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_2",
+   "target": "d_M502"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_2",
+   "target": "d_M509"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_3",
+   "target": "c5_2"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_3",
+   "target": "c5_4"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_3",
+   "target": "d_M503"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_3",
+   "target": "d_M508"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_4",
+   "target": "c5_3"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_4",
+   "target": "c5_5"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_4",
+   "target": "d_M504"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_4",
+   "target": "d_M507"
+  },
+  {
+   "length": 5.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 5,
+   "source": "c5_5",
+   "target": "c5_4"
+  },
+  {
+   "length": 4.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c5_5",
+   "target": "c5_s"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_5",
+   "target": "d_M505"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "c5_5",
+   "target": "d_M506"
+  },
+  {
+   "length": 4.75,
+   "type": "corridor",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "c5_s",
+   "target": "c5_5"
+  },
+  {
+   "length": 6.62,
+   "type": "corridor",
+   "state": "normal",
+   "width": 2.2,
+   "flow_capacity": 2.86,
+   "travel_time_s": 6,
+   "source": "c5_s",
+   "target": "S_south_F5"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M501",
+   "target": "d_M501"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M501",
+   "target": "M501"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M501",
+   "target": "c5_1"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M510",
+   "target": "d_M510"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M510",
+   "target": "M510"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M510",
+   "target": "c5_1"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M502",
+   "target": "d_M502"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M502",
+   "target": "M502"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M502",
+   "target": "c5_2"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M509",
+   "target": "d_M509"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M509",
+   "target": "M509"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M509",
+   "target": "c5_2"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M503",
+   "target": "d_M503"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M503",
+   "target": "M503"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M503",
+   "target": "c5_3"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M508",
+   "target": "d_M508"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M508",
+   "target": "M508"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M508",
+   "target": "c5_3"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M504",
+   "target": "d_M504"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M504",
+   "target": "M504"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M504",
+   "target": "c5_4"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M507",
+   "target": "d_M507"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M507",
+   "target": "M507"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M507",
+   "target": "c5_4"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M505",
+   "target": "d_M505"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M505",
+   "target": "M505"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M505",
+   "target": "c5_5"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M506",
+   "target": "d_M506"
+  },
+  {
+   "length": 4.0,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M506",
+   "target": "M506"
+  },
+  {
+   "length": 2.0,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 2,
+   "source": "d_M506",
+   "target": "c5_5"
+  },
+  {
+   "length": 3.67,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "M511",
+   "target": "d_M511"
+  },
+  {
+   "length": 3.67,
+   "type": "door",
+   "state": "normal",
+   "width": 3.0,
+   "flow_capacity": 3.9,
+   "travel_time_s": 4,
+   "source": "d_M511",
+   "target": "M511"
+  },
+  {
+   "length": 3.3,
+   "type": "door",
+   "state": "normal",
+   "width": 1.0,
+   "flow_capacity": 1.3,
+   "travel_time_s": 3,
+   "source": "d_M511",
+   "target": "c5_n"
+  }
+ ]
+}

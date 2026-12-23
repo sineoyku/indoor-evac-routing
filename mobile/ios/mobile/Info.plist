@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>en</string>
 		<key>CFBundleDisplayName</key>
-		<string>mobile</string>
+		<string>M Block Evacuation</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -35,7 +35,7 @@
 			<true />
 		</dict>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string></string>
+		<string>Location access is used for indoor Bluetooth beacon localization during emergency evacuation.</string>
 		<key>RCTNewArchEnabled</key>
 		<true />
 		<key>UIApplicationSceneManifest</key>
@@ -75,8 +75,10 @@
 		<key>UIViewControllerBasedStatusBarAppearance</key>
 		<true />
 		<key>NSBluetoothAlwaysUsageDescription</key>
-		<string>M Blok tahliye konumunu belirlemek icin yakindaki BLE beacon sinyallerini tarar.</string>
+		<string>Bluetooth access is used to detect nearby indoor beacons and determine your M Block location during emergency evacuation.</string>
 		<key>NSBluetoothPeripheralUsageDescription</key>
-		<string>M Blok tahliye konumunu belirlemek icin yakindaki BLE beacon sinyallerini tarar.</string>
+		<string>Bluetooth access is used to detect nearby indoor beacons and determine your M Block location during emergency evacuation.</string>
+		<key>NSLocalNetworkUsageDescription</key>
+		<string>Local network access is used to connect to the M Block central evacuation server.</string>
 	</dict>
 </plist>
