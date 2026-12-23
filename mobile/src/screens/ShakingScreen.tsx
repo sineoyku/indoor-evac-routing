@@ -1,11 +1,16 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import {
   NetworkXGraph,
   getFloorForRoomId,
   isCorridorNodeId,
 } from '../types/evacuation';
-import { formatLocationHeading } from '../utils/labels';
 
 interface ShakingScreenProps {
   currentRoomId: string;
@@ -19,16 +24,18 @@ export function ShakingScreen({
   onShakingStopped,
 }: ShakingScreenProps) {
   const floor = getFloorForRoomId(currentRoomId, graph);
-  const locationLabel = formatLocationHeading(floor, currentRoomId, graph);
   const isCorridor = isCorridorNodeId(currentRoomId, graph);
   const guidanceText = isCorridor
-    ? `You are in ${locationLabel}. Move away from windows and take cover near a structural wall until shaking stops completely. Do not use staircases or elevators.`
-    : `Stay safely inside ${locationLabel} until shaking stops completely. Do not enter corridors, staircases, or elevators.`;
+    ? `You are in the Floor ${floor} corridor. Move away from windows and take cover near a structural wall until shaking stops completely. Do not use staircases or elevators.`
+    : `Stay safely inside ${currentRoomId} (Floor ${floor}) until shaking stops completely. Do not enter corridors, staircases, or elevators.`;
 
   return (
-    <View style={styles.shakingContainer}>
+    <ScrollView
+      style={styles.shakingContainer}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}>
       <View style={styles.shakingCard}>
-        <Text style={styles.shakingEyebrow}>SHAKING DETECTED • PHASE 1</Text>
+        <Text style={styles.shakingEyebrow}>EARTHQUAKE ALERT • TAKE COVER</Text>
         <Text style={styles.shakingTitle}>Drop, Cover, Hold On</Text>
         <Text style={styles.shakingBody}>{guidanceText}</Text>
         <TouchableOpacity
@@ -40,7 +47,7 @@ export function ShakingScreen({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -48,6 +55,9 @@ const styles = StyleSheet.create({
   shakingContainer: {
     flex: 1,
     backgroundColor: '#FEF2F2',
+  },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
   },
@@ -84,6 +94,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#111827',
     paddingVertical: 14,
+    paddingHorizontal: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
@@ -91,5 +102,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'center',
   },
 });

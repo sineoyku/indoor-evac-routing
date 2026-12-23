@@ -126,7 +126,7 @@ const HEALTH_TIMEOUT_MS = 2500;
 let backendBaseUrl = DEFAULT_BACKEND_URL;
 let cachedDeviceUserId: string | null = null;
 
-function normalizeBaseUrl(rawUrl: string): string {
+export function normalizeBaseUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     return DEFAULT_BACKEND_URL;
@@ -134,7 +134,10 @@ function normalizeBaseUrl(rawUrl: string): string {
   const withScheme = /^https?:\/\//i.test(trimmed)
     ? trimmed
     : `http://${trimmed}`;
-  return withScheme.replace(/\/+$/, '');
+  return withScheme
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v1$/i, '')
+    .replace(/\/+$/, '');
 }
 
 export function getBackendBaseUrl(): string {
@@ -191,6 +194,7 @@ async function requestJson<T>(
       ...init,
       headers: {
         Accept: 'application/json',
+        ...(init?.body === undefined ? { 'Cache-Control': 'no-cache' } : {}),
         ...(init?.body !== undefined
           ? { 'Content-Type': 'application/json' }
           : {}),

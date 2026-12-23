@@ -259,24 +259,132 @@ export function FloorPlanMap({
   const activeNode = nodeMap.get(currentNodeId);
   const showUserMarker = activeNode && activeNode.floor === activeFloor;
 
+  const boxedNodeVisuals = boxedNodes.map((node) => {
+    const [x1, y1, x2, y2] = node.box!;
+    const left = toSvgX(x1);
+    const top = toSvgY(y2);
+    const width = (x2 - x1) * scaleX;
+    const height = (y2 - y1) * scaleY;
+    const centerX = left + width / 2;
+    const centerY = top + height / 2;
+
+    const isCurrent = node.id === currentNodeId;
+    const isOnRoute = routeNodeSet.has(node.id);
+    const stairState =
+      node.type === 'stair' ? stairStatusMap.get(node.id) : undefined;
+    const transitionBadge = stairTransitionHint.get(node.id);
+
+    let fill = '#FFFFFF';
+    let stroke = '#94A3B8';
+    let textColor = '#334155';
+    let strokeWidth = 1.2;
+
+    if (isCurrent) {
+      fill = '#111827';
+      stroke = '#111827';
+      textColor = '#FFFFFF';
+      strokeWidth = 2;
+    } else if (node.type === 'stair' && stairState === 'blocked') {
+      fill = '#FEF2F2';
+      stroke = '#EF4444';
+      textColor = '#B91C1C';
+      strokeWidth = 2;
+    } else if (node.type === 'stair' && stairState === 'uncertain') {
+      fill = '#FFFBEB';
+      stroke = '#F59E0B';
+      textColor = '#B45309';
+      strokeWidth = 1.8;
+    } else if (node.type === 'exit') {
+      fill = isOnRoute ? '#DCFCE7' : '#F0FDF4';
+      stroke = isOnRoute ? '#15803D' : '#22C55E';
+      textColor = '#15803D';
+      strokeWidth = isOnRoute ? 2.2 : 1.5;
+    } else if (node.type === 'stair' && isOnRoute) {
+      fill = '#F0FDF4';
+      stroke = '#16A34A';
+      textColor = '#15803D';
+      strokeWidth = 2;
+    } else if (node.type === 'elevator') {
+      fill = '#F1F5F9';
+      stroke = '#94A3B8';
+      textColor = '#64748B';
+    }
+
+    const lines = getShortDisplayLines(node);
+    const showCapacity =
+      node.type === 'room' &&
+      node.capacity !== undefined &&
+      width >= 50 &&
+      height >= 44;
+
+    const fontSize =
+      node.type === 'room'
+        ? height < 56
+          ? 10.5
+          : 11.5
+        : node.type === 'exit'
+          ? height < 30
+            ? 7.5
+            : width < 64
+              ? 8.5
+              : 9.5
+          : node.type === 'elevator'
+            ? 8.5
+            : 9;
+    const lineSpacing =
+      node.type === 'exit' && height < 30
+        ? 8.8
+        : Math.max(9.5, fontSize + 2);
+    const labelYOffset = transitionBadge ? -4 : showCapacity ? -3 : 3;
+
+    return {
+      node,
+      left,
+      top,
+      width,
+      height,
+      centerX,
+      centerY,
+      isCurrent,
+      stairState,
+      transitionBadge,
+      fill,
+      stroke,
+      textColor,
+      strokeWidth,
+      lines,
+      showCapacity,
+      fontSize,
+      lineSpacing,
+      labelYOffset,
+    };
+  });
+
+  const userMarkerPosition = useMemo(() => {
+    if (!showUserMarker || !activeNode) {
+      return null;
+    }
+    if (activeNode.box && activeNode.box.length === 4) {
+      const boxRight = toSvgX(activeNode.box[2]);
+      const boxTop = toSvgY(activeNode.box[3]);
+      return {
+        cx: boxRight - 10,
+        cy: boxTop + 10,
+      };
+    }
+    return {
+      cx: toSvgX(activeNode.x),
+      cy: toSvgY(activeNode.y),
+    };
+  }, [activeNode, showUserMarker, bounds, scaleX, scaleY]);
+
   return (
     <View style={styles.container}>
       <Svg
         width="100%"
         height={400}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}>
-        {/* Compass Indicator (North Up, placed in outer top margin y=13 so it never overlaps M511) */}
-        <SvgText
-          x={VIEW_WIDTH - PAD_X}
-          y={13}
-          fontSize={9}
-          fontWeight="800"
-          fill="#94A3B8"
-          textAnchor="end">
-          N ↑
-        </SvgText>
-
-        {/* Outer Building Shell (y >= 20) */}
+        {/* LAYER 1: Building shell, corridor band, Ground Atrium background, and boxed node shapes (no text) */}
         <Rect
           x={toSvgX(bounds.minX)}
           y={toSvgY(bounds.maxY)}
@@ -288,7 +396,6 @@ export function FloorPlanMap({
           strokeWidth={1.6}
         />
 
-        {/* Dynamic Central Vertical Corridor Band */}
         {corridorBand && (
           <Rect
             x={toSvgX(corridorBand.x1)}
@@ -300,7 +407,6 @@ export function FloorPlanMap({
           />
         )}
 
-        {/* Ground Floor Lobby Open Atrium Highlight */}
         {activeFloor === 0 && (
           <Rect
             x={toSvgX(12.2)}
@@ -315,91 +421,9 @@ export function FloorPlanMap({
           />
         )}
 
-        {/* Dynamic Architectural Boxes (Rooms, Stairs, Elevators, Exits) */}
-        {boxedNodes.map((node) => {
-          const [x1, y1, x2, y2] = node.box!;
-          const left = toSvgX(x1);
-          const top = toSvgY(y2);
-          const width = (x2 - x1) * scaleX;
-          const height = (y2 - y1) * scaleY;
-          const centerX = left + width / 2;
-          const centerY = top + height / 2;
-
-          const isCurrent = node.id === currentNodeId;
-          const isOnRoute = routeNodeSet.has(node.id);
-          const stairState =
-            node.type === 'stair' ? stairStatusMap.get(node.id) : undefined;
-          const transitionBadge = stairTransitionHint.get(node.id);
-
-          let fill = '#FFFFFF';
-          let stroke = '#94A3B8';
-          let textColor = '#334155';
-          let strokeWidth = 1.2;
-
-          if (isCurrent) {
-            fill = '#111827';
-            stroke = '#111827';
-            textColor = '#FFFFFF';
-            strokeWidth = 2;
-          } else if (node.type === 'stair' && stairState === 'blocked') {
-            fill = '#FEF2F2';
-            stroke = '#EF4444';
-            textColor = '#B91C1C';
-            strokeWidth = 2;
-          } else if (node.type === 'stair' && stairState === 'uncertain') {
-            fill = '#FFFBEB';
-            stroke = '#F59E0B';
-            textColor = '#B45309';
-            strokeWidth = 1.8;
-          } else if (node.type === 'exit') {
-            fill = isOnRoute ? '#DCFCE7' : '#F0FDF4';
-            stroke = isOnRoute ? '#15803D' : '#22C55E';
-            textColor = '#15803D';
-            strokeWidth = isOnRoute ? 2.2 : 1.5;
-          } else if (node.type === 'stair' && isOnRoute) {
-            fill = '#F0FDF4';
-            stroke = '#16A34A';
-            textColor = '#15803D';
-            strokeWidth = 2;
-          } else if (node.type === 'elevator') {
-            fill = '#F1F5F9';
-            stroke = '#94A3B8';
-            textColor = '#64748B';
-          }
-
-          const lines = getShortDisplayLines(node);
-          const showCapacity =
-            node.type === 'room' &&
-            node.capacity !== undefined &&
-            width >= 50 &&
-            height >= 44;
-
-          const fontSize =
-            node.type === 'room'
-              ? height < 56
-                ? 10.5
-                : 11.5
-              : node.type === 'exit'
-                ? height < 30
-                  ? 7.5
-                  : width < 64
-                    ? 8.5
-                    : 9.5
-                : node.type === 'elevator'
-                  ? 8.5
-                  : 9;
-          const lineSpacing =
-            node.type === 'exit' && height < 30
-              ? 8.8
-              : Math.max(9.5, fontSize + 2);
-          const labelYOffset = transitionBadge
-            ? -4
-            : showCapacity
-              ? -3
-              : 3;
-
-          return (
-            <G key={node.id}>
+        {boxedNodeVisuals.map(
+          ({ node, left, top, width, height, fill, stroke, strokeWidth }) => (
+            <G key={`box-${node.id}`}>
               <Rect
                 x={left}
                 y={top}
@@ -412,7 +436,6 @@ export function FloorPlanMap({
                 strokeDasharray={node.type === 'elevator' ? '3,3' : undefined}
               />
 
-              {/* Staircase step hatch lines (horizontal treads) */}
               {node.type === 'stair' &&
                 [0.24, 0.42, 0.58, 0.76].map((ratio, idx) => (
                   <Line
@@ -427,7 +450,6 @@ export function FloorPlanMap({
                   />
                 ))}
 
-              {/* Elevator cross diagonals */}
               {node.type === 'elevator' && (
                 <>
                   <Line
@@ -448,84 +470,11 @@ export function FloorPlanMap({
                   />
                 </>
               )}
-
-              {/* Primary Node Label */}
-              {lines.map((line, index) => (
-                <SvgText
-                  key={index}
-                  x={centerX}
-                  y={
-                    centerY +
-                    (index - (lines.length - 1) / 2) * lineSpacing +
-                    labelYOffset
-                  }
-                  fontSize={fontSize}
-                  fontWeight="700"
-                  fill={textColor}
-                  textAnchor="middle">
-                  {line}
-                </SvgText>
-              ))}
-
-              {/* Room capacity sub-caption */}
-              {showCapacity && (
-                <SvgText
-                  x={centerX}
-                  y={centerY + (lines.length * lineSpacing) / 2 + 5}
-                  fontSize={height < 56 ? 8 : 8.5}
-                  fontWeight="600"
-                  fill={isCurrent ? '#D1D5DB' : '#64748B'}
-                  textAnchor="middle">
-                  {`Cap ${node.capacity}`}
-                </SvgText>
-              )}
-
-              {/* Multi-floor stair transition badge */}
-              {transitionBadge && (
-                <SvgText
-                  x={centerX}
-                  y={top + height - 5}
-                  fontSize={7.8}
-                  fontWeight="800"
-                  fill={stairState === 'blocked' ? '#B91C1C' : '#15803D'}
-                  textAnchor="middle">
-                  {transitionBadge}
-                </SvgText>
-              )}
             </G>
-          );
-        })}
-
-        {/* Dynamic Doorway Markers (vertical bars along vertical corridor) */}
-        {doorNodes.map((door) => {
-          const isDoorOnRoute = routeNodeSet.has(door.id);
-          return (
-            <Rect
-              key={door.id}
-              x={toSvgX(door.x) - 2.5}
-              y={toSvgY(door.y) - 5}
-              width={5}
-              height={10}
-              rx={1.5}
-              fill={isDoorOnRoute ? '#22C55E' : '#CBD5E1'}
-            />
-          );
-        })}
-
-        {/* Ground Floor Atrium Label (positioned in open upper atrium, clear of EXIT_MAIN) */}
-        {activeFloor === 0 && (
-          <SvgText
-            x={toSvgX(16.35)}
-            y={toSvgY(30.8)}
-            fontSize={8.5}
-            fontWeight="700"
-            fill="#94A3B8"
-            textAnchor="middle">
-            GROUND ATRIUM
-          </SvgText>
+          )
         )}
 
-        {/* Same-Floor Navigation Graph Edges */}
+        {/* LAYER 2: Navigation graph edges (gray/green/amber/red) + doorway markers */}
         {floorEdges.map((edge, idx) => {
           const src = nodeMap.get(edge.source)!;
           const tgt = nodeMap.get(edge.target)!;
@@ -573,19 +522,119 @@ export function FloorPlanMap({
           );
         })}
 
-        {/* Active User Location Marker (only when viewing user's current floor) */}
-        {showUserMarker && activeNode && (
+        {doorNodes.map((door) => {
+          const isDoorOnRoute = routeNodeSet.has(door.id);
+          return (
+            <Rect
+              key={door.id}
+              x={toSvgX(door.x) - 2.5}
+              y={toSvgY(door.y) - 5}
+              width={5}
+              height={10}
+              rx={1.5}
+              fill={isDoorOnRoute ? '#22C55E' : '#CBD5E1'}
+            />
+          );
+        })}
+
+        {/* LAYER 3: Compass, Ground Atrium label, and all boxed node text labels above route edges */}
+        <SvgText
+          x={VIEW_WIDTH - PAD_X}
+          y={13}
+          fontSize={9}
+          fontWeight="800"
+          fill="#94A3B8"
+          textAnchor="end">
+          N ↑
+        </SvgText>
+
+        {activeFloor === 0 && (
+          <SvgText
+            x={toSvgX(16.35)}
+            y={toSvgY(30.8)}
+            fontSize={8.5}
+            fontWeight="700"
+            fill="#94A3B8"
+            textAnchor="middle">
+            GROUND ATRIUM
+          </SvgText>
+        )}
+
+        {boxedNodeVisuals.map(
+          ({
+            node,
+            top,
+            height,
+            centerX,
+            centerY,
+            isCurrent,
+            stairState,
+            transitionBadge,
+            textColor,
+            lines,
+            showCapacity,
+            fontSize,
+            lineSpacing,
+            labelYOffset,
+          }) => (
+            <G key={`label-${node.id}`}>
+              {lines.map((line, index) => (
+                <SvgText
+                  key={index}
+                  x={centerX}
+                  y={
+                    centerY +
+                    (index - (lines.length - 1) / 2) * lineSpacing +
+                    labelYOffset
+                  }
+                  fontSize={fontSize}
+                  fontWeight="700"
+                  fill={textColor}
+                  textAnchor="middle">
+                  {line}
+                </SvgText>
+              ))}
+
+              {showCapacity && (
+                <SvgText
+                  x={centerX}
+                  y={centerY + (lines.length * lineSpacing) / 2 + 5}
+                  fontSize={height < 56 ? 8 : 8.5}
+                  fontWeight="600"
+                  fill={isCurrent ? '#D1D5DB' : '#64748B'}
+                  textAnchor="middle">
+                  {`Cap ${node.capacity}`}
+                </SvgText>
+              )}
+
+              {transitionBadge && (
+                <SvgText
+                  x={centerX}
+                  y={top + height - 5}
+                  fontSize={7.8}
+                  fontWeight="800"
+                  fill={stairState === 'blocked' ? '#B91C1C' : '#15803D'}
+                  textAnchor="middle">
+                  {transitionBadge}
+                </SvgText>
+              )}
+            </G>
+          )
+        )}
+
+        {/* LAYER 4: Active User Location Marker (top-right inside corner for boxed rooms, corridor point otherwise) */}
+        {userMarkerPosition && (
           <G>
             <Circle
-              cx={toSvgX(activeNode.x)}
-              cy={toSvgY(activeNode.y)}
+              cx={userMarkerPosition.cx}
+              cy={userMarkerPosition.cy}
               r={8}
               fill="#F97316"
               fillOpacity={0.28}
             />
             <Circle
-              cx={toSvgX(activeNode.x)}
-              cy={toSvgY(activeNode.y)}
+              cx={userMarkerPosition.cx}
+              cy={userMarkerPosition.cy}
               r={4.2}
               fill="#F97316"
               stroke="#FFFFFF"

@@ -11,11 +11,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OfflineRoutingMethod } from '../types/evacuation';
 
 export type BackendConnectionState = 'connected' | 'unreachable' | 'offline';
 
 interface SettingsScreenProps {
+  pageWidth?: number;
   signedInIdentifier?: string;
   isManualLocationOverride: boolean;
   isOffline: boolean;
@@ -34,6 +36,7 @@ interface SettingsScreenProps {
 }
 
 export function SettingsScreen({
+  pageWidth,
   signedInIdentifier,
   isManualLocationOverride,
   isOffline,
@@ -51,6 +54,8 @@ export function SettingsScreen({
   onResetLocalData,
 }: SettingsScreenProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const resolvedWidth = pageWidth ?? screenWidth;
+  const insets = useSafeAreaInsets();
   const [draftUrl, setDraftUrl] = useState<string>(backendUrl);
   const [justReset, setJustReset] = useState<boolean>(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,9 +112,9 @@ export function SettingsScreen({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.page, { width: screenWidth }]}
+      style={[styles.page, { width: resolvedWidth }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 56 : 0}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.pageContent}
@@ -129,7 +134,7 @@ export function SettingsScreen({
         </View>
         {signedInIdentifier ? (
           <Text style={styles.signedInText}>
-            Signed in as {signedInIdentifier}
+            Logged in as {signedInIdentifier}
           </Text>
         ) : null}
       </View>
@@ -284,7 +289,7 @@ export function SettingsScreen({
           <View style={styles.switchTextWrap}>
             <Text style={styles.itemTitle}>Shaking Alert (Phase 1)</Text>
             <Text style={styles.itemSub}>
-              Display Drop, Cover, Hold On & freeze server occupancy
+              Display Drop, Cover, Hold On and freeze server occupancy
             </Text>
           </View>
           <Switch
@@ -418,6 +423,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 11,
     paddingVertical: 9,
+    minHeight: 44,
     fontSize: 13.5,
     color: '#111827',
     backgroundColor: '#F9FAFB',
@@ -516,6 +522,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: '#4B5563',
+    textAlign: 'center',
   },
   segmentedBtnTextActive: {
     color: '#FFFFFF',

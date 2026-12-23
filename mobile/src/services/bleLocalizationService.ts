@@ -455,6 +455,7 @@ export function parseKontaktAdvertisement(
 let bleManager: BleManager | null = null;
 let isContinuousScanActive = false;
 let startScanPromise: Promise<boolean> | null = null;
+let scanSessionNonce = 0;
 let btStateSubscription: Subscription | null = null;
 let lastLivePruneMs = 0;
 let lastScanError: string | null = null;
@@ -580,7 +581,7 @@ export async function hasBlePermissions(): Promise<boolean> {
     }
     try {
       const state = await manager.state();
-      return state !== State.Unauthorized && state !== State.Unsupported;
+      return state === State.PoweredOn || state === State.PoweredOff;
     } catch {
       return false;
     }
@@ -590,13 +591,16 @@ export async function hasBlePermissions(): Promise<boolean> {
   }
   try {
     if (Number(Platform.Version) >= 31) {
-      const [scanOk, fineOk] = await Promise.all([
+      const [scanOk, connectOk, fineOk] = await Promise.all([
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN),
+        PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
+        ),
         PermissionsAndroid.check(
           PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
         ),
       ]);
-      return scanOk && fineOk;
+      return scanOk && connectOk && fineOk;
     }
     return await PermissionsAndroid.check(
       PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
@@ -607,6 +611,10 @@ export async function hasBlePermissions(): Promise<boolean> {
 }
 
 export async function requestBlePermissions(): Promise<boolean> {
+  if (Platform.OS === 'ios') {
+    await waitForBluetoothReady(1200);
+    return await hasBlePermissions();
+  }
   if (Platform.OS !== 'android') {
     return true;
   }
@@ -619,6 +627,8 @@ export async function requestBlePermissions(): Promise<boolean> {
       ]);
       return (
         granted[PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN] ===
+          PermissionsAndroid.RESULTS.GRANTED &&
+        granted[PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT] ===
           PermissionsAndroid.RESULTS.GRANTED &&
         granted[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION] ===
           PermissionsAndroid.RESULTS.GRANTED
@@ -672,16 +682,23 @@ export async function ensureContinuousBleScanStarted(options?: {
   }
 
   const shouldRequestPermission = options?.requestPermission ?? true;
+  const sessionNonce = scanSessionNonce;
 
-  startScanPromise = (async () => {
+  const currentPromise = (async () => {
     const manager = getBleManager();
     if (!manager) {
       return false;
     }
 
     let granted = await hasBlePermissions();
+    if (sessionNonce !== scanSessionNonce) {
+      return false;
+    }
     if (!granted && shouldRequestPermission) {
       granted = await requestBlePermissions();
+      if (sessionNonce !== scanSessionNonce) {
+        return false;
+      }
     }
     if (!granted) {
       return false;
@@ -697,11 +714,17 @@ export async function ensureContinuousBleScanStarted(options?: {
             if (startScanPromise) {
               startScanPromise.finally(() => {
                 if (!isContinuousScanActive) {
-                  ensureContinuousBleScanStarted({ requestPermission: false });
+                  ensureContinuousBleScanStarted({
+                    requestPermission: false,
+                    force: true,
+                  });
                 }
               });
             } else {
-              ensureContinuousBleScanStarted({ requestPermission: false });
+              ensureContinuousBleScanStarted({
+                requestPermission: false,
+                force: true,
+              });
             }
           }
         } else if (isContinuousScanActive) {
@@ -719,6 +742,9 @@ export async function ensureContinuousBleScanStarted(options?: {
     } catch {
       return false;
     }
+    if (sessionNonce !== scanSessionNonce) {
+      return false;
+    }
     if (btState !== State.PoweredOn) {
       return false;
     }
@@ -729,16 +755,28 @@ export async function ensureContinuousBleScanStarted(options?: {
         : { allowDuplicates: true };
 
     try {
+      if (sessionNonce !== scanSessionNonce) {
+        return false;
+      }
       isContinuousScanActive = true;
       if (options?.force) {
         lastScanError = null;
         lastScanErrorAt = null;
       }
       manager.startDeviceScan(null, scanOptions, (error, device) => {
+        if (sessionNonce !== scanSessionNonce) {
+          try {
+            manager.stopDeviceScan();
+          } catch {}
+          return;
+        }
         if (error) {
           lastScanError = error?.message || String(error);
           lastScanErrorAt = Date.now();
           isContinuousScanActive = false;
+          try {
+            manager.stopDeviceScan();
+          } catch {}
           return;
         }
         if (!device) {
@@ -751,7 +789,12 @@ export async function ensureContinuousBleScanStarted(options?: {
         lastScanError = null;
         lastScanErrorAt = null;
 
-        if (device.rssi === null || device.rssi >= 0) {
+        if (
+          !device ||
+          device.rssi == null ||
+          !Number.isFinite(device.rssi) ||
+          device.rssi >= 0
+        ) {
           return;
         }
 
@@ -844,14 +887,36 @@ export async function ensureContinuousBleScanStarted(options?: {
       return false;
     }
   })().finally(() => {
-    startScanPromise = null;
+    if (startScanPromise === currentPromise) {
+      startScanPromise = null;
+    }
   });
 
-  return startScanPromise;
+  startScanPromise = currentPromise;
+  return currentPromise;
+}
+
+export async function refreshContinuousBleScanOnForeground(): Promise<boolean> {
+  scanSessionNonce += 1;
+  isContinuousScanActive = false;
+  startScanPromise = null;
+  lastScanError = null;
+  lastScanErrorAt = null;
+  if (bleManager) {
+    try {
+      bleManager.stopDeviceScan();
+    } catch {}
+  }
+  return ensureContinuousBleScanStarted({
+    requestPermission: false,
+    force: true,
+  });
 }
 
 export function stopContinuousBleScan(): void {
+  scanSessionNonce += 1;
   isContinuousScanActive = false;
+  startScanPromise = null;
   if (btStateSubscription) {
     try {
       btStateSubscription.remove();

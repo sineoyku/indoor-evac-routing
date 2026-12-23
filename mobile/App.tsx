@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  AppState,
+  AppStateStatus,
+  LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
@@ -52,6 +55,7 @@ import {
   getCurrentLocalization,
   hasBlePermissions,
   isContinuousBleScanRunning,
+  refreshContinuousBleScanOnForeground,
   stopContinuousBleScan,
   waitForBluetoothReady,
 } from './src/services/bleLocalizationService';
@@ -111,6 +115,7 @@ interface LastVoteEvent {
   floor: BuildingFloor;
   mode: 'offline' | 'online' | 'unreachable';
   effectiveState: EdgeState;
+  userVote?: EdgeState;
   votes?: HazardVoteCounts;
   minBlockVotes?: number;
 }
@@ -244,6 +249,7 @@ function formatQuorumStatus(
   votes: HazardVoteCounts,
   minBlockVotes = 3
 ): string {
+  const vWord = (n: number) => (n === 1 ? 'vote' : 'votes');
   if (effectiveState === 'blocked') {
     return `Blocked (Confirmed • ${votes.blocked}/${minBlockVotes} votes)`;
   }
@@ -251,13 +257,20 @@ function formatQuorumStatus(
     if (votes.blocked > 0) {
       return `Uncertain (${votes.blocked}/${minBlockVotes} votes)`;
     }
-    return `Uncertain (${votes.uncertain} uncertain votes)`;
+    return `Uncertain (${votes.uncertain} ${vWord(votes.uncertain)})`;
   }
-  return votes.total > 0 ? `Open (${votes.normal} open votes)` : 'Open';
+  return votes.total > 0
+    ? `Open (${votes.normal} ${vWord(votes.normal)})`
+    : 'Open';
 }
 
 export default function App() {
   const { width: screenWidth } = useWindowDimensions();
+  const [pagerWidth, setPagerWidth] = useState<number>(screenWidth);
+  const effectivePagerWidth = pagerWidth > 0 ? pagerWidth : screenWidth;
+  const [isAppActive, setIsAppActive] = useState<boolean>(
+    AppState.currentState === 'active'
+  );
   const [deviceUserId, setDeviceUserId] = useState<string>(() =>
     getDeviceUserId()
   );
@@ -349,6 +362,8 @@ export default function App() {
   deviceUserIdRef.current = deviceUserId;
   const isAuthenticatedRef = useRef<boolean>(isAuthenticated);
   isAuthenticatedRef.current = isAuthenticated;
+  const isAppActiveRef = useRef<boolean>(isAppActive);
+  isAppActiveRef.current = isAppActive;
   const isOfflineRef = useRef<boolean>(isOffline);
   isOfflineRef.current = isOffline;
   const backendConnectedRef = useRef<boolean>(backendConnected);
@@ -359,6 +374,8 @@ export default function App() {
   localizationInfoRef.current = localizationInfo;
   const demoTimeRef = useRef<DemoTimeConfig>(demoTime);
   demoTimeRef.current = demoTime;
+  const lastTriggeredEventIdRef = useRef<string | null>(lastTriggeredEventId);
+  lastTriggeredEventIdRef.current = lastTriggeredEventId;
   const initialDetectDoneRef = useRef<boolean>(false);
   const isInitialDetectFinishedRef = useRef<boolean>(false);
   const isDetectingInitialLocationRef = useRef<boolean>(
@@ -543,7 +560,7 @@ export default function App() {
     lastAuthRole,
   ]);
 
-  // Smart Initial BLE Detection Window: runs once after storage hydration and sign-in
+  // Smart Initial BLE Detection Window: runs once after storage hydration and login
   // to prevent showing a transient default M01 when nearby Kontakt.io BLE beacons are present.
   useEffect(() => {
     if (!isStorageHydrated || !isAuthenticated || initialDetectDoneRef.current) {
@@ -797,7 +814,7 @@ export default function App() {
     };
   }, [isAuthenticated, isShakingPhase, isOffline, getCurrentRouteTimeOptions]);
 
-  // Start the continuous singleton BLE scanner when hydrated and signed in
+  // Start the continuous singleton BLE scanner when hydrated and logged in
   useEffect(() => {
     if (!isStorageHydrated || !isAuthenticated) {
       return;
@@ -808,13 +825,43 @@ export default function App() {
     };
   }, [isAuthenticated, isStorageHydrated]);
 
+  // Track AppState foreground/background transitions to pause background loops
+  // and refresh BLE scanning & backend sync when returning from Settings/background.
+  useEffect(() => {
+    const subscription = AppState.addEventListener(
+      'change',
+      (nextState: AppStateStatus) => {
+        const wasActive = isAppActiveRef.current;
+        const nowActive = nextState === 'active';
+        isAppActiveRef.current = nowActive;
+        setIsAppActive(nowActive);
+
+        if (!wasActive && nowActive && isAuthenticatedRef.current) {
+          refreshContinuousBleScanOnForeground();
+          if (
+            !isOfflineRef.current &&
+            isInitialDetectFinishedRef.current &&
+            !isDetectingInitialLocationRef.current
+          ) {
+            setReconnectNonce((prev) => prev + 1);
+          }
+        }
+      }
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
   // 5-second localization read + central presence/CCRP route sync
   useEffect(() => {
     if (
       !isStorageHydrated ||
       !isAuthenticated ||
       !isInitialDetectReady ||
-      isDetectingInitialLocation
+      isDetectingInitialLocation ||
+      !isAppActive
     ) {
       return;
     }
@@ -822,7 +869,7 @@ export default function App() {
     let isMounted = true;
 
     const runBleSyncCycle = async (shouldSyncBackend: boolean) => {
-      if (isDetectingInitialLocationRef.current) {
+      if (isDetectingInitialLocationRef.current || !isAppActiveRef.current) {
         return;
       }
       await ensureContinuousBleScanStarted({ requestPermission: false });
@@ -850,7 +897,8 @@ export default function App() {
       if (
         shouldSyncBackend &&
         !isOfflineRef.current &&
-        !isDetectingInitialLocationRef.current
+        !isDetectingInitialLocationRef.current &&
+        isAppActiveRef.current
       ) {
         await syncWithBackend(effectiveRoom, presenceSource, usedChunks);
       }
@@ -871,13 +919,14 @@ export default function App() {
     isAuthenticated,
     isInitialDetectReady,
     isDetectingInitialLocation,
+    isAppActive,
     isOffline,
     syncWithBackend,
   ]);
 
   // USGS Earthquake feed polling
   useEffect(() => {
-    if (!isStorageHydrated || !isAuthenticated) {
+    if (!isStorageHydrated || !isAuthenticated || !isAppActive) {
       return;
     }
     if (isOffline) {
@@ -888,6 +937,9 @@ export default function App() {
     let isMounted = true;
 
     const pollSeismicFeed = async () => {
+      if (!isAppActiveRef.current) {
+        return;
+      }
       const event = await checkNearbyEarthquake();
       if (!isMounted) {
         return;
@@ -898,7 +950,8 @@ export default function App() {
           magnitude: event.magnitude,
           distanceKm: event.distanceKm,
         });
-        if (event.id !== lastTriggeredEventId) {
+        if (event.id !== lastTriggeredEventIdRef.current) {
+          lastTriggeredEventIdRef.current = event.id;
           setLastTriggeredEventId(event.id);
           setIsShakingPhase(true);
         }
@@ -914,7 +967,7 @@ export default function App() {
       isMounted = false;
       clearInterval(intervalId);
     };
-  }, [isAuthenticated, isOffline, isStorageHydrated, lastTriggeredEventId]);
+  }, [isAuthenticated, isAppActive, isOffline, isStorageHydrated]);
 
   const seismicStatusText = useMemo(() => {
     if (seismicState.kind === 'paused') {
@@ -983,7 +1036,7 @@ export default function App() {
   const handleLogout = useCallback(() => {
     Alert.alert(
       'Log Out',
-      'Are you sure you want to log out and return to the sign-in screen?',
+      'Are you sure you want to log out and return to the login screen?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -992,6 +1045,41 @@ export default function App() {
           onPress: () => {
             syncSeqRef.current += 1;
             isAuthenticatedRef.current = false;
+
+            isOfflineRef.current = false;
+            setIsOffline(false);
+
+            const freshDemo: DemoTimeConfig = {
+              enabled: false,
+              ...getInitialDemoTimeFromClock(),
+            };
+            demoTimeRef.current = freshDemo;
+            prevDemoTimeKeyRef.current = `${freshDemo.enabled}:${freshDemo.year}:${freshDemo.term}:${freshDemo.day}:${freshDemo.slot}`;
+            setDemoTime(freshDemo);
+
+            setOfflineRoutingMethod('ccrp');
+
+            backendConnectedRef.current = false;
+            setBackendConnected(false);
+            setCentralRoute(null);
+            setActiveBackendUsers(null);
+            setIsOccupancyFrozen(false);
+            setServerHazards([]);
+
+            localizationInfoRef.current = null;
+            setLocalizationInfo(null);
+
+            setSeismicState({ kind: 'active' });
+            setLastTriggeredEventId(null);
+            lastTriggeredEventIdRef.current = null;
+
+            clearInitialDetectTimers();
+            initialDetectDoneRef.current = false;
+            isInitialDetectFinishedRef.current = false;
+            isDetectingInitialLocationRef.current = false;
+            setIsDetectingInitialLocation(false);
+            setIsInitialDetectReady(false);
+
             setActiveSession(null);
             setActiveTab(0);
             setIsShakingPhase(false);
@@ -1016,6 +1104,7 @@ export default function App() {
     );
   }, [
     backendUrl,
+    clearInitialDetectTimers,
     lastAdminUsername,
     lastAuthRole,
     lastStudentEmailPrefix,
@@ -1033,29 +1122,43 @@ export default function App() {
     });
   }, []);
 
+  const handlePagerLayout = useCallback((e: LayoutChangeEvent) => {
+    const measuredWidth = e.nativeEvent.layout.width;
+    if (measuredWidth > 0) {
+      setPagerWidth((prev) =>
+        Math.abs(prev - measuredWidth) >= 0.5 ? measuredWidth : prev
+      );
+    }
+  }, []);
+
   // Keep horizontal pager aligned when viewport width changes (rotation / split view / foldables)
   useEffect(() => {
-    if (screenWidth > 0 && appMode !== null && !isShakingPhase) {
+    if (effectivePagerWidth > 0 && appMode !== null && !isShakingPhase) {
       pagerRef.current?.scrollTo({
-        x: activeTabRef.current * screenWidth,
+        x: activeTabRef.current * effectivePagerWidth,
         animated: false,
       });
     }
-  }, [appMode, isShakingPhase, screenWidth]);
+  }, [appMode, effectivePagerWidth, isShakingPhase]);
 
   const handleTabPress = (index: number) => {
     const maxTabIndex = appMode === 'student' ? 1 : 3;
     const safeIndex = Math.max(0, Math.min(maxTabIndex, index));
     setActiveTab(safeIndex);
-    pagerRef.current?.scrollTo({ x: safeIndex * screenWidth, animated: true });
+    pagerRef.current?.scrollTo({
+      x: safeIndex * effectivePagerWidth,
+      animated: true,
+    });
   };
 
   const handlePagerScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (screenWidth <= 0) {
+    if (effectivePagerWidth <= 0) {
       return;
     }
     const maxTabIndex = appMode === 'student' ? 1 : 3;
-    const rawIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+    const rawIndex = Math.round(
+      e.nativeEvent.contentOffset.x / effectivePagerWidth
+    );
     const pageIndex = Math.max(0, Math.min(maxTabIndex, rawIndex));
     if (pageIndex !== activeTab) {
       setActiveTab(pageIndex);
@@ -1267,6 +1370,7 @@ export default function App() {
           floor,
           mode: 'online',
           effectiveState: voteResp.effective_state,
+          userVote: newState,
           votes: voteResp.votes,
           minBlockVotes: voteResp.quorum.min_block_votes,
         });
@@ -1322,6 +1426,12 @@ export default function App() {
 
     if (lastVoteEvent.mode === 'online' && lastVoteEvent.votes) {
       if (isStudent) {
+        if (
+          lastVoteEvent.userVote &&
+          lastVoteEvent.userVote !== lastVoteEvent.effectiveState
+        ) {
+          return `${displayName}: ${formatEdgeState(lastVoteEvent.userVote)} report sent (marked ${stateLabel} until confirmed)`;
+        }
         return `${displayName}: Reported as ${stateLabel}`;
       }
       const quorumText = formatQuorumStatus(
@@ -1378,7 +1488,12 @@ export default function App() {
     useState<boolean>(false);
 
   useEffect(() => {
-    if (!isEffectiveOffline || !shouldUseOfflineCcrp) {
+    if (
+      !isStorageHydrated ||
+      !isAuthenticated ||
+      !isEffectiveOffline ||
+      !shouldUseOfflineCcrp
+    ) {
       offlineCcrpPlanRef.current = null;
       setOfflineCcrpPlan(null);
       setIsComputingOfflineCcrp(false);
@@ -1428,14 +1543,21 @@ export default function App() {
       }
     };
   }, [
+    isStorageHydrated,
+    isAuthenticated,
     isEffectiveOffline,
     localEdgeOverrides,
     offlineOccupancySummary,
     shouldUseOfflineCcrp,
   ]);
 
+  const isOnlineRoomSyncPending =
+    !isEffectiveOffline &&
+    centralRoute !== null &&
+    centralRoute.roomId !== currentRoomId;
   const isInitialRouteLoading =
-    isEffectiveOffline && shouldUseOfflineCcrp && offlineCcrpPlan === null;
+    (isEffectiveOffline && shouldUseOfflineCcrp && offlineCcrpPlan === null) ||
+    isOnlineRoomSyncPending;
   const isComputingRoute =
     isEffectiveOffline &&
     shouldUseOfflineCcrp &&
@@ -1448,14 +1570,19 @@ export default function App() {
         offlineCcrpPlan,
         GRAPH,
         currentRoomId,
-        localEdgeOverrides,
+        effectiveEdgeOverrides,
         false
       );
     }
-    return computeReverseDijkstra(GRAPH, currentRoomId, localEdgeOverrides, false);
+    return computeReverseDijkstra(
+      GRAPH,
+      currentRoomId,
+      effectiveEdgeOverrides,
+      false
+    );
   }, [
     currentRoomId,
-    localEdgeOverrides,
+    effectiveEdgeOverrides,
     offlineCcrpPlan,
     shouldUseOfflineCcrp,
   ]);
@@ -1520,12 +1647,16 @@ export default function App() {
     isCorridorSelected,
   ]);
 
+  const effectiveIsDetectingInitialLocation =
+    isDetectingInitialLocation ||
+    (!isInitialDetectReady && !isManualLocationOverride);
+
   // Admin / Developer mode: detailed forecast summary line
   const demoLiveSummaryText = useMemo(() => {
     const termDisplay = formatTermLabel(offlineOccupancySummary.term);
     const dayDisplay = formatDayName(offlineOccupancySummary.day);
 
-    const roomPart = isDetectingInitialLocation
+    const roomPart = effectiveIsDetectingInitialLocation
       ? 'Detecting location...'
       : isCorridorSelected
         ? `Floor ${detectedFloor} Corridor (Floor: ${currentFloorOccupancy.count}/${currentFloorOccupancy.capacity})`
@@ -1539,8 +1670,8 @@ export default function App() {
     currentRoomId,
     currentRoomOfflineEstimate,
     detectedFloor,
+    effectiveIsDetectingInitialLocation,
     isCorridorSelected,
-    isDetectingInitialLocation,
     offlineOccupancySummary,
   ]);
 
@@ -1583,7 +1714,7 @@ export default function App() {
       const compMs = Math.round(sum.computationTimeMs);
       const meanS = Math.round(sum.meanSeconds);
       const lastS = Math.round(sum.lastSeconds);
-      return `On-Device CCRP: ~${compMs} ms • Mean: ${meanS}s • Last: ${lastS}s • M Block KNN: ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} (${termDisplay} ${offlineOccupancySummary.year} ${dayDisplay} ${offlineOccupancySummary.slot})`;
+      return `On-Device CCRP: ~${compMs} ms • Mean: ${meanS} s • Last: ${lastS} s • M Block KNN: ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} (${termDisplay} ${offlineOccupancySummary.year} ${dayDisplay} ${offlineOccupancySummary.slot})`;
     }
     return `M Block Total (Offline KNN): ${offlineOccupancySummary.totalEstimatedOccupancy}/${offlineOccupancySummary.totalBuildingCapacity} people • ${termDisplay} ${offlineOccupancySummary.year} ${dayDisplay} ${offlineOccupancySummary.slot}`;
   }, [
@@ -1597,7 +1728,7 @@ export default function App() {
   ]);
 
   const localizationBadgeText = useMemo(() => {
-    if (isDetectingInitialLocation) {
+    if (effectiveIsDetectingInitialLocation) {
       return 'Scanning BLE...';
     }
     if (isManualLocationOverride) {
@@ -1618,7 +1749,7 @@ export default function App() {
     }
     return 'BLE Standby';
   }, [
-    isDetectingInitialLocation,
+    effectiveIsDetectingInitialLocation,
     isEffectiveOffline,
     isManualLocationOverride,
     localizationInfo,
@@ -1695,6 +1826,7 @@ export default function App() {
           <TouchableOpacity
             style={styles.logoutPill}
             onPress={handleLogout}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             activeOpacity={0.8}>
             <Text style={styles.logoutPillText}>Log Out</Text>
           </TouchableOpacity>
@@ -1711,10 +1843,14 @@ export default function App() {
             ref={pagerRef}
             horizontal
             pagingEnabled
+            keyboardDismissMode="on-drag"
             showsHorizontalScrollIndicator={false}
+            onLayout={handlePagerLayout}
             onMomentumScrollEnd={handlePagerScroll}
+            onScrollEndDrag={handlePagerScroll}
             style={styles.pager}>
             <RouteScreen
+              pageWidth={effectivePagerWidth}
               appMode={appMode}
               graph={GRAPH}
               activeFloor={detectedFloor}
@@ -1725,7 +1861,7 @@ export default function App() {
               isOffline={isEffectiveOffline}
               localizationBadgeText={localizationBadgeText}
               isManualLocationOverride={isManualLocationOverride}
-              isDetectingInitialLocation={isDetectingInitialLocation}
+              isDetectingInitialLocation={effectiveIsDetectingInitialLocation}
               isInitialRouteLoading={isInitialRouteLoading}
               isComputingRoute={isComputingRoute}
               onSelectRoomManual={handleManualSelectRoom}
@@ -1739,6 +1875,7 @@ export default function App() {
             />
 
             <ReportScreen
+              pageWidth={effectivePagerWidth}
               appMode={appMode}
               activeFloor={detectedFloor}
               selectedFloor={reportFloor}
@@ -1749,10 +1886,17 @@ export default function App() {
               lastVoteFeedback={lastVoteFeedback}
             />
 
-            {!isStudentMode ? <BleTestScreen /> : null}
+            {!isStudentMode ? (
+              <BleTestScreen
+                pageWidth={effectivePagerWidth}
+                isActiveTab={activeTab === 2}
+                isAppActive={isAppActive}
+              />
+            ) : null}
 
             {!isStudentMode ? (
               <SettingsScreen
+                pageWidth={effectivePagerWidth}
                 signedInIdentifier={activeSession?.identifier}
                 isManualLocationOverride={isManualLocationOverride}
                 isOffline={isOffline}
@@ -1786,6 +1930,7 @@ export default function App() {
                 ]}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.tabLabel,
                   activeTab === 0 && styles.tabLabelActive,
@@ -1805,6 +1950,7 @@ export default function App() {
                 ]}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.tabLabel,
                   activeTab === 1 && styles.tabLabelActive,
@@ -1826,6 +1972,7 @@ export default function App() {
                     ]}
                   />
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.tabLabel,
                       activeTab === 2 && styles.tabLabelActive,
@@ -1845,6 +1992,7 @@ export default function App() {
                     ]}
                   />
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.tabLabel,
                       activeTab === 3 && styles.tabLabelActive,

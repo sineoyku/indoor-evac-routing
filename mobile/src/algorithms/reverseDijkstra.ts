@@ -14,7 +14,7 @@ const FALLBACK_NODE_NAMES: Record<string, string> = {
   M01: 'M01 Amphitheatre',
   KOR: 'Floor 4 Corridor',
   EXIT_MAIN: 'East Main Exit',
-  EXIT_NORTH: 'North Main Bldg Exit',
+  EXIT_NORTH: 'North Main Building Exit',
   EXIT_SOUTH: 'South Emergency Exit',
 };
 
@@ -35,23 +35,43 @@ function getStairGroupName(id: string): string {
 }
 
 export function getNodeLabel(id: string, graph?: NetworkXGraph): string {
-  if (graph) {
-    const node = graph.nodes.find((n) => n.id === id);
-    if (node?.label) {
-      return node.label;
-    }
+  if (id === 'M01') {
+    return 'M01 Amphitheatre';
+  }
+  if (id === 'KOR') {
+    return 'Floor 4 Corridor';
+  }
+  const corrMatch = id.match(/^c([0-5])_/);
+  if (corrMatch) {
+    return `Floor ${corrMatch[1]} Corridor`;
+  }
+  if (/^M[1-5]\d\d$/.test(id)) {
+    return `Class ${id}`;
   }
   if (FALLBACK_NODE_NAMES[id]) {
     return FALLBACK_NODE_NAMES[id];
   }
-  if (id.startsWith('S_')) {
-    const flMatch = id.match(/_F(\d+)$/);
-    const base = getStairGroupName(id);
-    return flMatch ? `${base} (F${flMatch[1]})` : base;
+  if (id.startsWith('S_north')) {
+    return 'North Staircase';
   }
-  if (/^c([0-5])_/.test(id)) {
-    const flMatch = id.match(/^c([0-5])_/);
-    return flMatch ? `Floor ${flMatch[1]} Corridor` : 'Corridor';
+  if (id.startsWith('S_south')) {
+    return 'South Staircase';
+  }
+  if (id.startsWith('S_')) {
+    return getStairGroupName(id);
+  }
+  const doorMatch = id.match(/^d_(M\d+)(?:_[a-z]+)?$/);
+  if (doorMatch) {
+    return `${getNodeLabel(doorMatch[1], graph)} Door`;
+  }
+  if (graph) {
+    const node = graph.nodes.find((n) => n.id === id);
+    if (node?.type === 'corridor') {
+      return `Floor ${node.floor} Corridor`;
+    }
+    if (node?.label) {
+      return node.label;
+    }
   }
   if (/^M\d+$/.test(id)) {
     return `Class ${id}`;
@@ -65,6 +85,42 @@ export function getNodeLabel(id: string, graph?: NetworkXGraph): string {
       .concat(' Exit');
   }
   return id;
+}
+
+export function formatUncertainPassageLabel(
+  edge: NetworkXEdge,
+  u: string,
+  v: string,
+  nodeMap: Map<string, NetworkXNode>,
+  graph: NetworkXGraph
+): string {
+  const uNode = nodeMap.get(u);
+  const vNode = nodeMap.get(v);
+  if (edge.type === 'stair') {
+    const stairName = getStairGroupName(u);
+    const uFloor = uNode?.floor;
+    const vFloor = vNode?.floor;
+    if (uFloor !== undefined && vFloor !== undefined) {
+      return `${stairName} (Floor ${uFloor} → Floor ${vFloor})`;
+    }
+    return stairName;
+  }
+  const uLabel = getNodeLabel(u, graph);
+  const vLabel = getNodeLabel(v, graph);
+  if (uLabel === vLabel) {
+    return uLabel;
+  }
+  if (uNode?.type === 'corridor' && vNode?.type === 'corridor') {
+    const floor = uNode.floor ?? vNode.floor;
+    return `Floor ${floor} Corridor`;
+  }
+  if (uNode?.type === 'door' && vNode?.type === 'corridor') {
+    return vLabel;
+  }
+  if (vNode?.type === 'door' && uNode?.type === 'corridor') {
+    return uLabel;
+  }
+  return `${uLabel} → ${vLabel}`;
 }
 
 function computeEdgeCost(
@@ -108,12 +164,10 @@ function buildMultiFloorSteps(
   // Step 1: Depart starting room or corridor
   if (startNode?.type === 'corridor') {
     if (startFloor === 0) {
-      steps.push(
-        `Proceed through ${startLabel} (Floor 0) toward ${targetExitLabel}.`
-      );
+      steps.push(`Proceed along ${startLabel} toward ${targetExitLabel}.`);
     } else {
       steps.push(
-        `Move along ${startLabel} (Floor ${startFloor}) toward the assigned staircase.`
+        `Proceed along ${startLabel} toward the assigned staircase.`
       );
     }
   } else if (startFloor === 0) {
@@ -145,12 +199,16 @@ function buildMultiFloorSteps(
 
     if (entry.state === 'uncertain') {
       usesUncertainEdge = true;
-      const uFloor = nodeMap.get(u)?.floor;
-      const segDesc =
-        entry.edge.type === 'stair'
-          ? `${getStairGroupName(u)} (F${uFloor ?? '?'} → F${nodeMap.get(v)?.floor ?? '?'})`
-          : `${u} → ${v}`;
-      uncertainLabels.push(segDesc);
+      const segDesc = formatUncertainPassageLabel(
+        entry.edge,
+        u,
+        v,
+        nodeMap,
+        graph
+      );
+      if (!uncertainLabels.includes(segDesc)) {
+        uncertainLabels.push(segDesc);
+      }
     }
 
     if (entry.edge.type === 'stair') {

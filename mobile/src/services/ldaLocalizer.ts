@@ -270,10 +270,20 @@ export class ZoneClassifier {
     }
 
     const prevTime = this.lastTimeByBeacon.get(beaconId);
-    if (prevTime !== undefined && (tSec - prevTime) * 1000 < this.tekrarMs) {
-      return;
+    if (prevTime !== undefined && tSec < prevTime) {
+      if (this.t0 !== null && tSec < this.t0) {
+        this.reset();
+      }
+      this.lastTimeByBeacon.set(beaconId, tSec);
+    } else {
+      if (prevTime !== undefined && (tSec - prevTime) * 1000 < this.tekrarMs) {
+        return;
+      }
+      if (this.t0 !== null && tSec < this.t0) {
+        this.reset();
+      }
+      this.lastTimeByBeacon.set(beaconId, tSec);
     }
-    this.lastTimeByBeacon.set(beaconId, tSec);
 
     if (this.t0 === null) {
       this.t0 = tSec;

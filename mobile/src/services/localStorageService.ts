@@ -33,7 +33,20 @@ export interface PersistedAppState {
 }
 
 const memoryFallbackStore = new Map<string, string>();
-let useMemoryFallback = false;
+const lastWriteFailedForKey = new Set<string>();
+let writeQueue: Promise<void> = Promise.resolve();
+
+function enqueueWrite(task: () => Promise<void>): Promise<void> {
+  const next = writeQueue.then(task, task);
+  writeQueue = next.catch(() => {});
+  return next;
+}
+
+function hasAsyncStorageMethod(
+  method: 'getItem' | 'setItem' | 'removeItem'
+): boolean {
+  return Boolean(AsyncStorage && typeof AsyncStorage[method] === 'function');
+}
 
 function isValidEdgeState(value: unknown): value is EdgeState {
   return value === 'normal' || value === 'uncertain' || value === 'blocked';
@@ -102,7 +115,7 @@ function sanitizeAuthSession(raw: unknown): AuthSession | null {
   if (role === 'student' && rawIdentifier.length > 0) {
     return {
       role: 'student',
-      identifier: rawIdentifier,
+      identifier: rawIdentifier.toLowerCase(),
     };
   }
   return null;
@@ -144,32 +157,37 @@ function sanitizeRegisteredStudents(raw: unknown): StoredStudentAccount[] {
 }
 
 async function readRawString(key: string): Promise<string | null> {
-  if (!useMemoryFallback) {
+  if (hasAsyncStorageMethod('getItem')) {
     try {
-      if (AsyncStorage && typeof AsyncStorage.getItem === 'function') {
-        return await AsyncStorage.getItem(key);
+      const value = await AsyncStorage.getItem(key);
+      if (value !== null) {
+        memoryFallbackStore.set(key, value);
+        lastWriteFailedForKey.delete(key);
+        return value;
       }
-      useMemoryFallback = true;
+      if (lastWriteFailedForKey.has(key)) {
+        return memoryFallbackStore.get(key) ?? null;
+      }
+      return null;
     } catch {
-      useMemoryFallback = true;
+      return memoryFallbackStore.get(key) ?? null;
     }
   }
   return memoryFallbackStore.get(key) ?? null;
 }
 
 async function writeRawString(key: string, value: string): Promise<void> {
-  if (!useMemoryFallback) {
+  memoryFallbackStore.set(key, value);
+  if (hasAsyncStorageMethod('setItem')) {
     try {
-      if (AsyncStorage && typeof AsyncStorage.setItem === 'function') {
-        await AsyncStorage.setItem(key, value);
-        return;
-      }
-      useMemoryFallback = true;
+      await AsyncStorage.setItem(key, value);
+      lastWriteFailedForKey.delete(key);
+      return;
     } catch {
-      useMemoryFallback = true;
+      lastWriteFailedForKey.add(key);
+      return;
     }
   }
-  memoryFallbackStore.set(key, value);
 }
 
 /**
@@ -319,22 +337,26 @@ export async function savePersistedAppState(
     lastAuthRole: sanitizeAuthRole(state.lastAuthRole) ?? 'student',
   };
 
-  try {
-    await writeRawString(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage write errors so evacuation UI never crashes
-  }
+  const serialized = JSON.stringify(payload);
+  await enqueueWrite(async () => {
+    try {
+      await writeRawString(STORAGE_KEY, serialized);
+    } catch {
+      // Ignore storage write errors so evacuation UI never crashes
+    }
+  });
 }
 
 export async function clearPersistedAppState(): Promise<void> {
-  memoryFallbackStore.delete(STORAGE_KEY);
-  if (!useMemoryFallback) {
-    try {
-      if (AsyncStorage && typeof AsyncStorage.removeItem === 'function') {
+  await enqueueWrite(async () => {
+    memoryFallbackStore.delete(STORAGE_KEY);
+    lastWriteFailedForKey.delete(STORAGE_KEY);
+    if (hasAsyncStorageMethod('removeItem')) {
+      try {
         await AsyncStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore removal errors; next write/remove will retry AsyncStorage
       }
-    } catch {
-      useMemoryFallback = true;
     }
-  }
+  });
 }

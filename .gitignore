@@ -1,0 +1,30 @@
+# Python bytecode & test/lint caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Personal IDE / editor settings (do not affect builds or runtime)
+.idea/
+.vscode/
+*.iml
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment secrets & temporary logs
+.env
+.env.local
+*.log
+*.tmp
+*.bak

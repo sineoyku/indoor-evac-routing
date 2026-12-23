@@ -17,6 +17,7 @@ import {
 import { formatEdgeState } from '../utils/labels';
 
 interface ReportScreenProps {
+  pageWidth?: number;
   appMode: AppMode;
   activeFloor: BuildingFloor;
   selectedFloor: BuildingFloor;
@@ -28,6 +29,7 @@ interface ReportScreenProps {
 }
 
 export function ReportScreen({
+  pageWidth,
   appMode,
   activeFloor,
   selectedFloor,
@@ -38,13 +40,23 @@ export function ReportScreen({
   lastVoteFeedback,
 }: ReportScreenProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const resolvedWidth = pageWidth ?? screenWidth;
   const isStudentMode = appMode === 'student';
 
   return (
-    <ScrollView
-      style={[styles.page, { width: screenWidth }]}
-      contentContainerStyle={styles.pageContent}
-      showsVerticalScrollIndicator={false}>
+    <View style={[styles.page, { width: resolvedWidth }]}>
+      {lastVoteFeedback ? (
+        <View style={styles.pinnedFeedbackWrap}>
+          <View style={styles.feedbackBanner}>
+            <Text style={styles.feedbackBannerText}>{lastVoteFeedback}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.pageContent}
+        showsVerticalScrollIndicator={false}>
       <View style={styles.reportHeaderBox}>
         <View style={styles.headerRow}>
           <Text style={styles.reportPageTitle}>
@@ -102,12 +114,6 @@ export function ReportScreen({
             );
           })}
         </View>
-
-        {lastVoteFeedback ? (
-          <View style={styles.feedbackBanner}>
-            <Text style={styles.feedbackBannerText}>{lastVoteFeedback}</Text>
-          </View>
-        ) : null}
       </View>
 
       {passages.map((passage) => {
@@ -142,12 +148,13 @@ export function ReportScreen({
                 ) : null}
               </View>
               <Text style={styles.passageDetail}>{passage.subtitle}</Text>
-              {!isStudentMode &&
-              isOnlineVoting &&
+              {isOnlineVoting &&
               passage.userVote &&
               passage.userVote !== passage.state ? (
                 <Text style={styles.pendingVoteNote}>
-                  {`Your vote: ${formatEdgeState(passage.userVote)} • Quorum state: ${formatEdgeState(passage.state)}`}
+                  {isStudentMode
+                    ? `Your report: ${formatEdgeState(passage.userVote)} (awaiting confirmation)`
+                    : `Your vote: ${formatEdgeState(passage.userVote)} • Quorum state: ${formatEdgeState(passage.state)}`}
                 </Text>
               ) : null}
             </View>
@@ -204,13 +211,25 @@ export function ReportScreen({
           </View>
         );
       })}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: {
     flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  pinnedFeedbackWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 6,
+    backgroundColor: '#F4F5F7',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
   },
   pageContent: {
     padding: 16,
@@ -231,11 +250,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   reportPageTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: 17,
     fontWeight: '700',
     color: '#111827',
   },
   modeBadge: {
+    flexShrink: 0,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -297,7 +319,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F97316',
   },
   feedbackBanner: {
-    marginTop: 10,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,

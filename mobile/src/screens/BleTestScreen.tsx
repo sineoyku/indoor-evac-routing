@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -56,8 +58,19 @@ function formatClock(date: Date): string {
   ).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
 }
 
-export function BleTestScreen() {
+interface BleTestScreenProps {
+  pageWidth?: number;
+  isActiveTab?: boolean;
+  isAppActive?: boolean;
+}
+
+export function BleTestScreen({
+  pageWidth,
+  isActiveTab = true,
+  isAppActive = true,
+}: BleTestScreenProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const resolvedWidth = pageWidth ?? screenWidth;
   const [devices, setDevices] = useState<RawBleDevice[]>(() =>
     getLiveBleDevicesSnapshot()
   );
@@ -110,8 +123,17 @@ export function BleTestScreen() {
     refreshLiveSnapshot();
   }, [refreshLiveSnapshot]);
 
+  const handleOpenSettings = useCallback(() => {
+    Linking.openSettings().catch(() => {});
+  }, []);
+
   useEffect(() => {
+    if (!isActiveTab || !isAppActive) {
+      return;
+    }
+
     let isMounted = true;
+    refreshLiveSnapshot();
 
     const initAndCheck = async (requestPermission: boolean) => {
       await ensureContinuousBleScanStarted({ requestPermission });
@@ -161,7 +183,7 @@ export function BleTestScreen() {
       isMounted = false;
       clearInterval(intervalId);
     };
-  }, [refreshLiveSnapshot]);
+  }, [isActiveTab, isAppActive, refreshLiveSnapshot]);
 
   const liveTargetRssiMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -203,7 +225,7 @@ export function BleTestScreen() {
     : 'Waiting...';
 
   const isLocationScanError = useMemo(() => {
-    if (!scanDiagnostics.lastScanError) {
+    if (Platform.OS !== 'android' || !scanDiagnostics.lastScanError) {
       return false;
     }
     return /location|601/i.test(scanDiagnostics.lastScanError);
@@ -214,18 +236,80 @@ export function BleTestScreen() {
       return null;
     }
     if (isLocationScanError) {
-      return 'BLE Scan Paused: Turn ON system Location (GPS) and grant Precise Location permission.';
+      return 'BLE Scan Paused: Turn on system Location (GPS) and grant Precise Location permission.';
     }
     return `BLE Scan Error: ${scanDiagnostics.lastScanError}`;
   }, [isLocationScanError, scanDiagnostics.lastScanError]);
 
+  const actionBanner = useMemo<{ message: string; isAmber: boolean } | null>(
+    () => {
+      if (scanErrorMessage) {
+        return {
+          message: scanErrorMessage,
+          isAmber: isLocationScanError,
+        };
+      }
+      if (btState === 'Checking...' || btState === 'Unknown') {
+        return null;
+      }
+      if (btState === 'Unsupported') {
+        return {
+          message: 'Bluetooth Low Energy is not supported on this device.',
+          isAmber: false,
+        };
+      }
+      if (btState === 'PoweredOff') {
+        return {
+          message:
+            'Bluetooth is turned off. Enable Bluetooth in Settings to scan nearby beacons.',
+          isAmber: true,
+        };
+      }
+      if (btState === 'Unauthorized' || !permissionOk) {
+        return {
+          message:
+            Platform.OS === 'ios'
+              ? 'Bluetooth permission is required. Grant Bluetooth access in Settings to scan beacons.'
+              : 'Bluetooth and Location permissions are required. Grant access in Settings to scan beacons.',
+          isAmber: true,
+        };
+      }
+      return null;
+    },
+    [btState, isLocationScanError, permissionOk, scanErrorMessage]
+  );
+
+  const emptyBodyText =
+    Platform.OS === 'ios'
+      ? 'Make sure Bluetooth is enabled and Bluetooth permission is granted in Settings. Devices detected in the last 10 seconds appear live here.'
+      : 'Make sure Bluetooth and Location (GPS) permissions are enabled. Devices detected in the last 10 seconds appear live here.';
+
   return (
     <ScrollView
-      style={[styles.page, { width: screenWidth }]}
+      style={[styles.page, { width: resolvedWidth }]}
       contentContainerStyle={styles.pageContent}
       showsVerticalScrollIndicator={false}>
       <View style={styles.statusBarCard}>
-        <View style={styles.statusLeft}>
+        <View style={styles.statusTopRow}>
+          <View style={styles.liveRow}>
+            <View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: scanDiagnostics.lastScanError
+                    ? '#DC2626'
+                    : btState === 'PoweredOn' && permissionOk
+                      ? '#16A34A'
+                      : '#9CA3AF',
+                },
+              ]}
+            />
+            <Text style={styles.liveLabel}>Live Stream • 1 s</Text>
+          </View>
+          <Text style={styles.clockText}>{lastUpdatedTime}</Text>
+        </View>
+
+        <View style={styles.statusBadgesRow}>
           <View
             style={[
               styles.stateBadge,
@@ -260,63 +344,65 @@ export function BleTestScreen() {
             </Text>
           </View>
         </View>
-
-        <View style={styles.liveMeta}>
-          <View style={styles.liveRow}>
-            <View
-              style={[
-                styles.liveDot,
-                {
-                  backgroundColor: scanDiagnostics.lastScanError
-                    ? '#DC2626'
-                    : btState === 'PoweredOn' && permissionOk
-                      ? '#16A34A'
-                      : '#9CA3AF',
-                },
-              ]}
-            />
-            <Text style={styles.liveLabel}>Live Stream • 1s</Text>
-          </View>
-          <Text style={styles.clockText}>{lastUpdatedTime}</Text>
-        </View>
       </View>
 
-      {scanErrorMessage && (
+      {actionBanner && (
         <View
           style={[
             styles.scanErrorBanner,
-            isLocationScanError
+            actionBanner.isAmber
               ? styles.scanErrorBannerAmber
               : styles.scanErrorBannerRed,
           ]}>
           <Text
             style={[
               styles.scanErrorText,
-              isLocationScanError
+              actionBanner.isAmber
                 ? styles.scanErrorTextAmber
                 : styles.scanErrorTextRed,
             ]}>
-            {scanErrorMessage}
+            {actionBanner.message}
           </Text>
-          <TouchableOpacity
-            style={[
-              styles.retryBtn,
-              isLocationScanError
-                ? styles.retryBtnAmber
-                : styles.retryBtnRed,
-            ]}
-            onPress={handleRetryScan}
-            activeOpacity={0.8}>
-            <Text
+          <View style={styles.bannerActionsRow}>
+            <TouchableOpacity
               style={[
-                styles.retryBtnText,
-                isLocationScanError
-                  ? styles.scanErrorTextAmber
-                  : styles.scanErrorTextRed,
-              ]}>
-              Retry
-            </Text>
-          </TouchableOpacity>
+                styles.retryBtn,
+                actionBanner.isAmber
+                  ? styles.retryBtnAmber
+                  : styles.retryBtnRed,
+              ]}
+              onPress={handleRetryScan}
+              activeOpacity={0.8}>
+              <Text
+                style={[
+                  styles.retryBtnText,
+                  actionBanner.isAmber
+                    ? styles.scanErrorTextAmber
+                    : styles.scanErrorTextRed,
+                ]}>
+                Retry
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.retryBtn,
+                actionBanner.isAmber
+                  ? styles.retryBtnAmber
+                  : styles.retryBtnRed,
+              ]}
+              onPress={handleOpenSettings}
+              activeOpacity={0.8}>
+              <Text
+                style={[
+                  styles.retryBtnText,
+                  actionBanner.isAmber
+                    ? styles.scanErrorTextAmber
+                    : styles.scanErrorTextRed,
+                ]}>
+                Settings
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -392,7 +478,9 @@ export function BleTestScreen() {
             return (
               <View key={beaconId} style={styles.beaconTile}>
                 <Text style={styles.beaconTileId}>{beaconId}</Text>
-                <Text style={[styles.beaconTileDbm, { color }]}>
+                <Text
+                  style={[styles.beaconTileDbm, { color }]}
+                  numberOfLines={1}>
                   {formatDbm(val)}
                 </Text>
               </View>
@@ -424,10 +512,7 @@ export function BleTestScreen() {
       {visibleDevices.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>Waiting for Active BLE Devices</Text>
-          <Text style={styles.emptyBody}>
-            Make sure Bluetooth and Location permissions are enabled. Devices
-            detected in the last 10 seconds appear live here.
-          </Text>
+          <Text style={styles.emptyBody}>{emptyBodyText}</Text>
         </View>
       ) : (
         visibleDevices.map((item) => {
@@ -499,20 +584,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: '#E5E7EB',
+    gap: 8,
+  },
+  statusTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
   },
-  statusLeft: {
+  statusBadgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
-    flex: 1,
-  },
-  liveMeta: {
-    alignItems: 'flex-end',
+    width: '100%',
   },
   liveRow: {
     flexDirection: 'row',
@@ -532,17 +617,13 @@ const styles = StyleSheet.create({
   clockText: {
     fontSize: 11,
     color: '#6B7280',
-    marginTop: 2,
   },
   scanErrorBanner: {
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
   },
   scanErrorBannerAmber: {
     backgroundColor: '#FFFBEB',
@@ -553,10 +634,15 @@ const styles = StyleSheet.create({
     borderColor: '#FCA5A5',
   },
   scanErrorText: {
-    flex: 1,
     fontSize: 12,
     fontWeight: '600',
     lineHeight: 17,
+  },
+  bannerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
   },
   scanErrorTextAmber: {
     color: '#92400E',
@@ -644,7 +730,7 @@ const styles = StyleSheet.create({
   },
   beaconTile: {
     flexGrow: 1,
-    minWidth: '18%',
+    minWidth: '30%',
     backgroundColor: '#F9FAFB',
     borderWidth: 1,
     borderColor: '#E5E7EB',

@@ -116,7 +116,7 @@ export function RoomPickerModal({
                       styles.floorTabText,
                       isSelected && styles.floorTabTextActive,
                     ]}>
-                    {`Floor ${fl}`}
+                    {`F${fl}`}
                   </Text>
                 </TouchableOpacity>
               );
@@ -127,7 +127,7 @@ export function RoomPickerModal({
           <ScrollView
             style={styles.gridScroll}
             contentContainerStyle={styles.gridContainer}
-            showsVerticalScrollIndicator={false}>
+            showsVerticalScrollIndicator={true}>
             <View style={styles.cardGrid}>
               {floorRooms.map((roomId) => {
                 const isActive = currentRoomId === roomId;
@@ -236,8 +236,7 @@ export function RoomPickerModal({
               </TouchableOpacity>
             ) : (
               <Text style={styles.footerHint}>
-                When manually selected, your location will not be changed by
-                sensors.
+                While manually selected, automatic sensor updates are paused.
               </Text>
             )}
           </View>
@@ -337,6 +336,7 @@ const styles = StyleSheet.create({
   },
   gridScroll: {
     maxHeight: 330,
+    flexShrink: 1,
   },
   gridContainer: {
     paddingVertical: 2,

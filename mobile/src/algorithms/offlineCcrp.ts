@@ -6,7 +6,11 @@ import {
   NetworkXNode,
   RouteResult,
 } from '../types/evacuation';
-import { computeReverseDijkstra, getNodeLabel } from './reverseDijkstra';
+import {
+  computeReverseDijkstra,
+  formatUncertainPassageLabel,
+  getNodeLabel,
+} from './reverseDijkstra';
 
 export const UNCERTAIN_PENALTY = 5;
 export const HORIZON_S = 5000;
@@ -203,12 +207,10 @@ function buildMultiFloorSteps(
 
   if (startNode?.type === 'corridor') {
     if (startFloor === 0) {
-      steps.push(
-        `Proceed through ${startLabel} (Floor 0) toward ${targetExitLabel}.`
-      );
+      steps.push(`Proceed along ${startLabel} toward ${targetExitLabel}.`);
     } else {
       steps.push(
-        `Move along ${startLabel} (Floor ${startFloor}) toward the assigned staircase.`
+        `Proceed along ${startLabel} toward the assigned staircase.`
       );
     }
   } else if (startFloor === 0) {
@@ -239,12 +241,16 @@ function buildMultiFloorSteps(
 
     if (entry.state === 'uncertain') {
       usesUncertainEdge = true;
-      const uFloor = nodeMap.get(u)?.floor;
-      const segDesc =
-        entry.edge.type === 'stair'
-          ? `${getStairGroupName(u)} (F${uFloor ?? '?'} → F${nodeMap.get(v)?.floor ?? '?'})`
-          : `${u} → ${v}`;
-      uncertainLabels.push(segDesc);
+      const segDesc = formatUncertainPassageLabel(
+        entry.edge,
+        u,
+        v,
+        nodeMap,
+        graph
+      );
+      if (!uncertainLabels.includes(segDesc)) {
+        uncertainLabels.push(segDesc);
+      }
     }
 
     if (entry.edge.type === 'stair') {

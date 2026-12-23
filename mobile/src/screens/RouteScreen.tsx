@@ -24,6 +24,7 @@ import {
 import { formatExitLabel, formatLocationHeading } from '../utils/labels';
 
 interface RouteScreenProps {
+  pageWidth?: number;
   appMode: AppMode;
   graph: NetworkXGraph;
   activeFloor: BuildingFloor;
@@ -48,6 +49,7 @@ interface RouteScreenProps {
 }
 
 export function RouteScreen({
+  pageWidth,
   appMode,
   graph,
   activeFloor,
@@ -71,16 +73,17 @@ export function RouteScreen({
   demoLiveSummaryText,
 }: RouteScreenProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const resolvedWidth = pageWidth ?? screenWidth;
   const isStudentMode = appMode === 'student';
   const displayFloor: BuildingFloor = detectedFloor ?? activeFloor;
 
   const [showRoomModal, setShowRoomModal] = useState<boolean>(false);
   const [viewedFloor, setViewedFloor] = useState<BuildingFloor>(displayFloor);
 
-  // Automatically refocus map whenever user's detected floor changes
+  // Automatically refocus map whenever user's detected floor or selected room changes
   useEffect(() => {
     setViewedFloor(displayFloor);
-  }, [displayFloor]);
+  }, [displayFloor, currentRoomId]);
 
   // Floors traversed by the active evacuation route (for subtle tab indicators)
   const routeFloors = useMemo(() => {
@@ -125,7 +128,7 @@ export function RouteScreen({
 
   return (
     <ScrollView
-      style={[styles.page, { width: screenWidth }]}
+      style={[styles.page, { width: resolvedWidth }]}
       contentContainerStyle={styles.pageContent}
       showsVerticalScrollIndicator={false}>
       {/* Admin / Developer Mode — Demo Date/Time Forecast Selector */}
@@ -169,7 +172,7 @@ export function RouteScreen({
                   LOCATION DETECTION
                 </Text>
                 <Text style={styles.detectingBannerText}>
-                  Scanning nearby beacons...
+                  Detecting your floor and class...
                 </Text>
               </View>
             </View>
@@ -490,6 +493,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   cardLabel: {
+    flexShrink: 1,
     fontSize: 11,
     fontWeight: '700',
     color: '#6B7280',
@@ -728,6 +732,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   sectionTitle: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
     color: '#111827',
@@ -782,7 +787,9 @@ const styles = StyleSheet.create({
   },
   legendBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,

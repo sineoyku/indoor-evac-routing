@@ -1,4 +1,4 @@
-"""Central graph-agnostic FastAPI backend for FENG 497 indoor evacuation routing.
+"""Central graph-agnostic FastAPI backend for M Block indoor evacuation routing.
 
 Connects:
   - Mobile BLE / manual presence heartbeats (`presence_store.py`)
@@ -83,10 +83,10 @@ class FreezeRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 KNOWN_NODE_LABELS: Dict[str, str] = {
-    "M01": "Amfi M01",
-    "KOR": "Floor 4 Corridor (KOR)",
+    "M01": "M01 Amphitheatre",
+    "KOR": "Floor 4 Corridor",
     "EXIT_MAIN": "East Main Exit",
-    "EXIT_NORTH": "North Main Bldg Exit",
+    "EXIT_NORTH": "North Main Building Exit",
     "EXIT_SOUTH": "South Emergency Exit",
     "S_small_F1": "West Staircase (Small)",
     "S_small_F0": "West Staircase (Ground)",
@@ -126,25 +126,42 @@ def load_building_graph(graph_path: Path) -> Tuple[nx.DiGraph, Dict[str, int], L
 
 def get_node_label(G: nx.DiGraph, node_id: str) -> str:
     """Return a clean human-readable label for any node in any building graph."""
+    if node_id == "M01":
+        return "M01 Amphitheatre"
+    if node_id == "KOR":
+        return "Floor 4 Corridor"
+    if re.match(r"^M[1-5]\d\d$", node_id):
+        return f"Class {node_id}"
+    if node_id.startswith("S_north"):
+        return "North Staircase"
+    if node_id.startswith("S_south"):
+        return "South Staircase"
+    corr_match = re.match(r"^c([0-5])_", node_id)
+    if corr_match:
+        return f"Floor {corr_match.group(1)} Corridor"
+    if node_id in KNOWN_NODE_LABELS:
+        return KNOWN_NODE_LABELS[node_id]
+    door_match = re.match(r"^d_(M\d+)(?:_[a-z]+)?$", node_id)
+    if door_match:
+        return f"{get_node_label(G, door_match.group(1))} Door"
+
     if node_id in G.nodes:
         attrs = G.nodes[node_id]
+        ntype = attrs.get("type")
+        floor = attrs.get("floor")
+        if ntype == "corridor" and floor is not None:
+            return f"Floor {floor} Corridor"
         if attrs.get("label"):
             return str(attrs["label"])
-        if node_id in KNOWN_NODE_LABELS:
-            return KNOWN_NODE_LABELS[node_id]
-        ntype = attrs.get("type")
         if ntype == "room":
-            return f"Room {node_id}"
+            return f"Class {node_id}"
         if ntype == "exit":
             return node_id.replace("_", " ").title()
         if ntype == "stair":
-            floor = attrs.get("floor")
             return f"Staircase {node_id} (Floor {floor})" if floor is not None else f"Staircase {node_id}"
 
-    if node_id in KNOWN_NODE_LABELS:
-        return KNOWN_NODE_LABELS[node_id]
     if re.match(r"^M\d+$", node_id):
-        return f"Room {node_id}"
+        return f"Class {node_id}"
     return node_id
 
 
@@ -158,7 +175,7 @@ def make_unreachable_route(
     return {
         "nodeIds": [room_id] if start_exists else [],
         "targetExitId": "",
-        "targetExitLabel": "Safe Refuge Area" if start_exists else "Floor Graph Pending",
+        "targetExitLabel": "Safe Refuge Area" if start_exists else "Location Unknown",
         "estimatedSeconds": 0,
         "mode": mode_label,
         "steps": (
@@ -191,9 +208,17 @@ def build_route_steps(
     start_label = get_node_label(G, start_id)
     exit_label = get_node_label(G, exit_id)
     start_floor = G.nodes[start_id].get("floor") if start_id in G.nodes else None
+    start_type = G.nodes[start_id].get("type") if start_id in G.nodes else None
 
     steps: List[str] = []
-    if start_floor is not None:
+    if start_type == "corridor":
+        if start_floor == 0:
+            steps.append(f"Proceed along {start_label} toward {exit_label}.")
+        elif start_floor is not None:
+            steps.append(f"Proceed along {start_label} toward the assigned staircase.")
+        else:
+            steps.append(f"Proceed along {start_label} toward the exit.")
+    elif start_floor is not None:
         steps.append(f"Exit {start_label} (Floor {start_floor}) into the main corridor.")
     else:
         steps.append(f"Exit {start_label} into the main corridor.")
@@ -213,9 +238,31 @@ def build_route_steps(
         edge_data = H.edges[u, v] if H.has_edge(u, v) else (G.edges[u, v] if G.has_edge(u, v) else {})
         if edge_data.get("state") == "uncertain":
             uses_uncertain = True
-            beacon = edge_data.get("beacon")
-            seg_desc = f"{u} -> {v}" + (f" (Beacon {beacon})" if beacon else "")
-            uncertain_segments.append(seg_desc)
+            u_floor = G.nodes[u].get("floor") if u in G.nodes else None
+            v_floor = G.nodes[v].get("floor") if v in G.nodes else None
+            if edge_data.get("type") == "stair":
+                stair_name = _stair_base_name(u)
+                if u_floor is not None and v_floor is not None:
+                    seg_desc = f"{stair_name} (Floor {u_floor} → Floor {v_floor})"
+                else:
+                    seg_desc = stair_name
+            else:
+                u_type = G.nodes[u].get("type") if u in G.nodes else None
+                v_type = G.nodes[v].get("type") if v in G.nodes else None
+                u_label = get_node_label(G, u)
+                v_label = get_node_label(G, v)
+                if u_label == v_label:
+                    seg_desc = u_label
+                elif u_type == "corridor" and v_type == "corridor" and u_floor is not None:
+                    seg_desc = f"Floor {u_floor} Corridor"
+                elif u_type == "door" and v_type == "corridor":
+                    seg_desc = v_label
+                elif v_type == "door" and u_type == "corridor":
+                    seg_desc = u_label
+                else:
+                    seg_desc = f"{u_label} → {v_label}"
+            if seg_desc not in uncertain_segments:
+                uncertain_segments.append(seg_desc)
 
         if edge_data.get("type") == "stair":
             u_floor = G.nodes[u].get("floor") if u in G.nodes else None
@@ -244,7 +291,7 @@ def build_route_steps(
             diff = abs(v_floor - u_floor)
             floor_word = "1 floor" if diff == 1 else f"{diff} floors"
             steps.append(
-                f"Take {stair_name} {direction} {floor_word} (Floor {u_floor} -> Floor {v_floor})."
+                f"Take {stair_name} {direction} {floor_word} (Floor {u_floor} → Floor {v_floor})."
             )
         else:
             steps.append(f"Take {stair_name} toward the exit level.")
@@ -343,7 +390,7 @@ def create_app(
     )
 
     app = FastAPI(
-        title="FENG 497 Indoor Evacuation Routing Backend",
+        title="M Block Indoor Evacuation Routing Backend",
         version="1.0.0",
         description=(
             "Graph-agnostic central Python server connecting mobile BLE presence, "

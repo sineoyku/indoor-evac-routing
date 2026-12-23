@@ -151,8 +151,8 @@ export function EntryScreen({
           </View>
           <Text style={styles.title}>M Block Evacuation</Text>
           <Text style={styles.subtitle}>
-            Emergency indoor evacuation routing for M Block (Floors 0–5). Sign
-            in to access real-time exit routes and passage alerts.
+            Emergency indoor evacuation routing for M Block (Floors 0–5). Log in
+            to access real-time exit routes and passage alerts.
           </Text>
         </View>
 
@@ -244,15 +244,21 @@ export function EntryScreen({
                     placeholderTextColor="#9CA3AF"
                     autoCapitalize="none"
                     autoCorrect={false}
+                    autoComplete="off"
+                    spellCheck={false}
                     keyboardType="email-address"
                     textContentType="username"
                     returnKeyType="next"
+                    submitBehavior="submit"
                     onSubmitEditing={() =>
                       studentPasswordInputRef.current?.focus()
                     }
                   />
                   <View style={styles.emailDomainBadge}>
-                    <Text style={styles.emailDomainText} numberOfLines={1}>
+                    <Text
+                      style={styles.emailDomainText}
+                      maxFontSizeMultiplier={1.1}
+                      numberOfLines={1}>
                       {STUDENT_EMAIL_DOMAIN}
                     </Text>
                   </View>
@@ -276,15 +282,15 @@ export function EntryScreen({
                     secureTextEntry={!showPassword}
                     placeholder={
                       studentTab === 'register'
-                        ? 'Create password (min. 4 chars)'
+                        ? 'Create password (min. 4 characters)'
                         : 'Enter password'
                     }
                     placeholderTextColor="#9CA3AF"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    textContentType={
-                      studentTab === 'register' ? 'newPassword' : 'password'
-                    }
+                    autoComplete="off"
+                    spellCheck={false}
+                    textContentType="oneTimeCode"
                     returnKeyType="done"
                     onSubmitEditing={handleStudentSubmit}
                   />
@@ -320,12 +326,12 @@ export function EntryScreen({
               </TouchableOpacity>
 
               <Text style={styles.rememberNote}>
-                You will stay signed in automatically until you log out.
+                You will stay logged in automatically until you log out.
               </Text>
             </View>
           ) : (
             <View style={styles.formSection}>
-              <Text style={styles.adminFormHeading}>Admin Sign In</Text>
+              <Text style={styles.adminFormHeading}>Admin Log In</Text>
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Username</Text>
@@ -342,8 +348,11 @@ export function EntryScreen({
                   placeholderTextColor="#9CA3AF"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  autoComplete="off"
+                  spellCheck={false}
                   textContentType="username"
                   returnKeyType="next"
+                  submitBehavior="submit"
                   onSubmitEditing={() => adminPasswordInputRef.current?.focus()}
                 />
               </View>
@@ -366,7 +375,9 @@ export function EntryScreen({
                     placeholderTextColor="#9CA3AF"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    textContentType="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    textContentType="oneTimeCode"
                     returnKeyType="done"
                     onSubmitEditing={handleAdminSubmit}
                   />
@@ -395,7 +406,7 @@ export function EntryScreen({
               </TouchableOpacity>
 
               <Text style={styles.rememberNote}>
-                You will stay signed in automatically until you log out.
+                You will stay logged in automatically until you log out.
               </Text>
             </View>
           )}
@@ -403,7 +414,7 @@ export function EntryScreen({
 
         <View style={styles.footerNote}>
           <Text style={styles.footerNoteText}>
-            M Block • Floors 0–5 • 35 Classes • 2 Main Exits
+            M Block • Floors 0–5 • 35 Classes • 2 Exits
           </Text>
         </View>
       </ScrollView>
@@ -565,13 +576,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     borderLeftWidth: 1,
     borderLeftColor: '#D1D5DB',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     alignSelf: 'stretch',
     justifyContent: 'center',
     flexShrink: 0,
   },
   emailDomainText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: '#4B5563',
   },

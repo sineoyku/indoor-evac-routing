@@ -44,11 +44,12 @@ export function formatExitLabel(
 
   if (
     raw === 'EXIT_NORTH' ||
+    normalized === 'north main building exit' ||
     normalized === 'north main bldg exit' ||
     normalized === 'north building exit' ||
     normalized === 'north exit'
   ) {
-    return 'North Main Bldg Exit';
+    return 'North Main Building Exit';
   }
 
   if (
