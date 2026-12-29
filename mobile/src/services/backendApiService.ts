@@ -183,11 +183,12 @@ export function getDeviceUserId(): string {
   return cachedDeviceUserId;
 }
 
-async function requestJson<T>(
+/** `status` is null when the server could not be reached. */
+async function request<T>(
   path: string,
   init?: RequestInit,
   timeoutMs: number = REQUEST_TIMEOUT_MS
-): Promise<T | null> {
+): Promise<{ status: number | null; data: T | null }> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -207,15 +208,23 @@ async function requestJson<T>(
     });
 
     if (!response.ok) {
-      return null;
+      return { status: response.status, data: null };
     }
 
-    return (await response.json()) as T;
+    return { status: response.status, data: (await response.json()) as T };
   } catch {
-    return null;
+    return { status: null, data: null };
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+async function requestJson<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs?: number
+): Promise<T | null> {
+  return (await request<T>(path, init, timeoutMs)).data;
 }
 
 /**
@@ -281,6 +290,39 @@ export async function reportHazardVote(
     },
     HEALTH_TIMEOUT_MS
   );
+}
+
+/**
+ * Send a vote made without a connection, with the time the user made it.
+ * `rejected` means the server will never accept it (unknown passage or bad time).
+ */
+export async function reportQueuedHazardVote(
+  userId: string,
+  vote: {
+    edgeFrom: string;
+    edgeTo: string;
+    state: EdgeState;
+    reportedAt: number;
+  }
+): Promise<'sent' | 'rejected' | 'unreachable'> {
+  const { status, data } = await request<HazardVoteResponse>(
+    '/api/v1/report-hazard',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        user_id: userId,
+        edge_from: vote.edgeFrom,
+        edge_to: vote.edgeTo,
+        state: vote.state,
+        reported_at: vote.reportedAt / 1000,
+      }),
+    },
+    HEALTH_TIMEOUT_MS
+  );
+  if (data) {
+    return 'sent';
+  }
+  return status === 400 || status === 422 ? 'rejected' : 'unreachable';
 }
 
 /**

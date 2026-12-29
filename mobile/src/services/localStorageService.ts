@@ -16,6 +16,7 @@ import {
 
 export const STORAGE_KEY = 'mblock_evac_state_v1';
 export const DEFAULT_ROOM_ID = 'M01';
+const QUEUED_VOTES_KEY = 'mblock_evac_queued_votes_v1';
 const LEGACY_ADMIN_USERNAME = 'admin123';
 
 export interface PersistedAppState {
@@ -30,6 +31,15 @@ export interface PersistedAppState {
   lastStudentEmailPrefix: string;
   lastAdminUsername: string;
   lastAuthRole: AppMode;
+}
+
+/** A passage vote made without a connection, waiting to be sent. */
+export interface QueuedVote {
+  edgeFrom: string;
+  edgeTo: string;
+  state: EdgeState;
+  /** When the user voted, in milliseconds since the epoch. */
+  reportedAt: number;
 }
 
 const memoryFallbackStore = new Map<string, string>();
@@ -345,6 +355,50 @@ export async function savePersistedAppState(
       // Ignore storage write errors so evacuation UI never crashes
     }
   });
+}
+
+function parseQueuedVotes(rawJson: string | null): Record<string, QueuedVote> {
+  let parsed: unknown = null;
+  try {
+    parsed = rawJson ? JSON.parse(rawJson) : null;
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, QueuedVote | null>).filter(
+      (entry): entry is [string, QueuedVote] => {
+        const vote = entry[1];
+        return (
+          typeof vote?.edgeFrom === 'string' &&
+          typeof vote.edgeTo === 'string' &&
+          isValidEdgeState(vote.state) &&
+          Number.isFinite(vote.reportedAt)
+        );
+      }
+    )
+  );
+}
+
+/**
+ * Read, change and save the queued votes as one step, so parallel changes are not lost.
+ * Returns the saved votes, keyed by passage.
+ */
+export async function updateQueuedVotes(
+  update: (votes: Record<string, QueuedVote>) => Record<string, QueuedVote>
+): Promise<Record<string, QueuedVote>> {
+  let votes: Record<string, QueuedVote> = {};
+  await enqueueWrite(async () => {
+    const rawJson = await readRawString(QUEUED_VOTES_KEY);
+    votes = update(parseQueuedVotes(rawJson));
+    const serialized = JSON.stringify(votes);
+    if (serialized !== (rawJson ?? '{}')) {
+      await writeRawString(QUEUED_VOTES_KEY, serialized);
+    }
+  });
+  return votes;
 }
 
 export async function clearPersistedAppState(): Promise<void> {

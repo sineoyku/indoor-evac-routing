@@ -99,7 +99,10 @@ class HazardQuorum:
         active_users: int = 0,
         now: Optional[float] = None,
     ) -> dict:
-        """Record or update a single user's vote for passage `(edge_from, edge_to)`."""
+        """Record or update a single user's vote for passage `(edge_from, edge_to)`.
+
+        `now` is when the vote was cast. It never replaces a newer vote by the same user.
+        """
         if state not in VALID_STATES:
             raise ValueError(f"Invalid hazard state {state!r}; expected one of {VALID_STATES}")
         if not edge_from or not edge_to or edge_from == edge_to:
@@ -111,15 +114,16 @@ class HazardQuorum:
         with self._lock:
             edge_votes = self._votes.setdefault(key, {})
             previous_effective_state, _ = self._resolve_votes(edge_votes, active_users)
-            previous_vote = edge_votes.get(user_id, (None, None))[0]
-            edge_votes[user_id] = (state, ts)
+            previous_vote, previous_ts = edge_votes.get(user_id, (None, None))
+            if previous_ts is None or ts >= previous_ts:
+                edge_votes[user_id] = (state, ts)
             resolved_state, counts = self._resolve_votes(edge_votes, active_users)
 
             return {
                 "edge": [key[0], key[1]],
                 "reported_edge": [edge_from, edge_to],
                 "user_id": user_id,
-                "user_vote": state,
+                "user_vote": edge_votes[user_id][0],
                 "previous_user_vote": previous_vote,
                 "previous_effective_state": previous_effective_state,
                 "effective_state": resolved_state,

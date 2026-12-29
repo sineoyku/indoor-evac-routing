@@ -67,6 +67,10 @@ class HazardReport(BaseModel):
     edge_from: str = Field(..., min_length=1, description="Passage start node ID")
     edge_to: str = Field(..., min_length=1, description="Passage end node ID")
     state: Literal["normal", "uncertain", "blocked"]
+    reported_at: Optional[float] = Field(
+        default=None,
+        description="Unix time of a vote made offline; omit for a vote made now",
+    )
 
 
 class FreezeRequest(BaseModel):
@@ -98,6 +102,7 @@ KNOWN_NODE_LABELS: Dict[str, str] = {
 }
 
 VIRTUAL_PROBE_PEOPLE = 1e-5
+MAX_CLOCK_SKEW_SECONDS = 60.0  # phone clocks may run slightly ahead
 CANONICAL_CORRIDOR_NODES = ("c0_2", "c1_3", "c2_3", "c3_3", "KOR", "c5_3")
 
 
@@ -871,6 +876,13 @@ def create_app(
                 detail="Reported passage edge does not exist in the building graph.",
             )
 
+        now = clock()
+        voted_at = now if payload.reported_at is None else payload.reported_at
+        if voted_at > now + MAX_CLOCK_SKEW_SECONDS:
+            raise HTTPException(status_code=400, detail="reported_at is in the future.")
+        if voted_at <= now - cfg.hazard_vote_ttl_seconds:
+            raise HTTPException(status_code=400, detail="The vote has already expired.")
+
         effective_active_users = _effective_active_users()
         try:
             result = hazard_quorum.report_hazard(
@@ -879,6 +891,7 @@ def create_app(
                 edge_to=payload.edge_to,
                 state=payload.state,
                 active_users=effective_active_users,
+                now=min(voted_at, now),
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

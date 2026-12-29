@@ -54,7 +54,7 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Server health, active user count, freeze status, active hazards, and loaded graph metadata |
 | `POST` | `/api/v1/presence` | Report user location (`user_id`, `room_id`, `source`, `used_chunks`); deduplicated with `180 s` TTL |
-| `POST` | `/api/v1/report-hazard` | Submit passage vote (`user_id`, `edge_from`, `edge_to`, `state`: `normal` \| `uncertain` \| `blocked`); rejects nonexistent graph edges with HTTP 400 |
+| `POST` | `/api/v1/report-hazard` | Submit passage vote (`user_id`, `edge_from`, `edge_to`, `state`: `normal` \| `uncertain` \| `blocked`); optional `reported_at` (Unix time) for votes made offline; rejects nonexistent graph edges and future or expired times with HTTP 400 |
 | `GET` | `/api/v1/hazards` | Inspect all passage vote breakdowns and resolved quorum states |
 | `GET` | `/api/v1/occupancy` | Merged room occupancy (`term`, `day`, `slot`, `year`, `alpha`, `mode`: `hybrid` \| `live_only` \| `ml_only`) |
 | `POST` | `/api/v1/freeze` | Freeze occupancy snapshot when shaking starts and pre-compute frozen CCRP cache |

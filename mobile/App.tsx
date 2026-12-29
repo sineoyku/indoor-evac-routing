@@ -71,6 +71,12 @@ import {
   getRoomOfflineEstimate,
 } from './src/services/offlineOccupancyService';
 import {
+  clearQueuedVotes,
+  discardQueuedVote,
+  queueVote,
+  sendQueuedVotes,
+} from './src/services/hazardVoteQueue';
+import {
   AppMode,
   AuthSession,
   BuildingFloor,
@@ -452,6 +458,17 @@ export default function App() {
         source,
         usedChunks
       );
+      if (presenceResp && !isOfflineRef.current) {
+        // Before the route request, so the route already includes these votes
+        const sentKeys = await sendQueuedVotes(deviceUserId);
+        if (sentKeys.length > 0) {
+          setLocalPairStates((prev) =>
+            Object.fromEntries(
+              Object.entries(prev).filter(([key]) => !sentKeys.includes(key))
+            )
+          );
+        }
+      }
       if (isOfflineRef.current || seq !== syncSeqRef.current) {
         return;
       }
@@ -1229,6 +1246,7 @@ export default function App() {
     setIsManualLocationOverride(false);
     setLocalPairStates({});
     setUserPairVotes({});
+    clearQueuedVotes();
     setLastVoteEvent(null);
 
     savePersistedAppState({
@@ -1325,10 +1343,12 @@ export default function App() {
       const [edgeFrom, edgeTo] = targetPassage.edgePairs[0];
       const key = canonicalEdgeKey(edgeFrom, edgeTo);
       const floor = (targetPassage.floor ?? reportFloor) as BuildingFloor;
+      const vote = { edgeFrom, edgeTo, state: newState, reportedAt: Date.now() };
 
       setUserPairVotes((prev) => ({ ...prev, [key]: newState }));
 
       if (isOfflineRef.current || !backendConnectedRef.current) {
+        queueVote(key, vote);
         setLocalPairStates((prev) => ({ ...prev, [key]: newState }));
         setLastVoteEvent({
           passageId: targetPassage.id,
@@ -1345,6 +1365,11 @@ export default function App() {
         edgeTo,
         newState
       );
+      if (voteResp) {
+        discardQueuedVote(key);
+      } else {
+        queueVote(key, vote);
+      }
 
       if (isOfflineRef.current) {
         return;

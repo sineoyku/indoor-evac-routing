@@ -1144,3 +1144,49 @@ def test_16_each_vote_expires_on_its_own_and_voting_again_renews_it() -> None:
     result = _vote_main_exit(client, "voter_4")
     assert result["votes"]["total"] == 2
     assert result["effective_state"] == "uncertain"
+
+
+# ---------------------------------------------------------------------------
+# Test 17-18: Votes made offline arrive later with their original time
+# ---------------------------------------------------------------------------
+
+
+def _report_main_exit(client: TestClient, user_id: str, state: str, reported_at: float):
+    return client.post(
+        "/api/v1/report-hazard",
+        json={
+            "user_id": user_id,
+            "edge_from": "c0_2",
+            "edge_to": "EXIT_MAIN",
+            "state": state,
+            "reported_at": reported_at,
+        },
+    )
+
+
+def test_17_late_vote_keeps_its_original_time() -> None:
+    client, clock = _make_test_client(graph_path=DEFAULT_GRAPH_PATH)
+    result = _report_main_exit(client, "voter_1", "blocked", clock.now - 7000)
+    assert result.status_code == 200
+    assert result.json()["votes"]["blocked"] == 1
+
+    clock.advance(200)  # 7200 s after it was cast, not after it arrived
+    assert client.get("/api/v1/hazards").json()["hazards"] == []
+
+    # An older vote that arrives late does not replace the user's newer one
+    _vote_main_exit(client, "voter_1", "normal")
+    late = _report_main_exit(client, "voter_1", "blocked", clock.now - 60).json()
+    assert late["user_vote"] == "normal"
+    assert late["votes"] == {"normal": 1, "uncertain": 0, "blocked": 0, "total": 1}
+
+
+def test_18_votes_from_the_future_or_already_expired_are_rejected() -> None:
+    client, clock = _make_test_client(graph_path=DEFAULT_GRAPH_PATH)
+    assert _report_main_exit(client, "v", "blocked", clock.now + 61).status_code == 400
+    assert _report_main_exit(client, "v", "blocked", clock.now - 7200).status_code == 400
+    assert client.get("/api/v1/hazards").json()["hazards"] == []
+
+    # A phone clock that is slightly ahead is accepted, but counts as "now"
+    assert _report_main_exit(client, "v", "blocked", clock.now + 30).status_code == 200
+    clock.advance(7200)
+    assert client.get("/api/v1/hazards").json()["hazards"] == []
