@@ -10,6 +10,7 @@ Covers all core requirements using FastAPI's TestClient:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from backend.config import (
     DEFAULT_GRAPH_PATH,
     LEGACY_EXAMPLE_GRAPH_PATH,
     LOCAL_BUNDLE_BACKUP_PATH,
+    REPO_ROOT,
     BackendConfig,
 )
 from backend.main import create_app
@@ -1274,3 +1276,24 @@ def test_20_uncertain_penalty_is_not_part_of_the_shown_time() -> None:
     path = route["nodeIds"]
     walking = sum(graph.edges[u, v]["travel_time_s"] for u, v in zip(path, path[1:]))
     assert abs(route["estimatedSeconds"] - walking) <= 2
+
+
+# ---------------------------------------------------------------------------
+# Test 21: The phone and the backend use the same data
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "backend_copy, mobile_copy",
+    [
+        (DEFAULT_GRAPH_PATH, "mBlockGraph.json"),
+        (LOCAL_BUNDLE_BACKUP_PATH, "offline_occupancy_bundle.json"),
+    ],
+    ids=["graph", "occupancy"],
+)
+def test_21_mobile_data_copies_match_the_backend(backend_copy, mobile_copy) -> None:
+    mobile_path = REPO_ROOT / "mobile" / "src" / "data" / mobile_copy
+    same = json.loads(backend_copy.read_text(encoding="utf-8")) == json.loads(
+        mobile_path.read_text(encoding="utf-8")
+    )
+    assert same, f"{mobile_path} differs from {backend_copy}; copy the new file over the old one"
