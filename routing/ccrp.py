@@ -107,6 +107,8 @@ def _fixed_path_arrival(H, R, path):
     t, legs = 0, []
     for u, v in zip(path, path[1:]):
         dep = R.earliest_dep(u, v, t)
+        if dep is None:
+            raise ValueError("Capacity horizon exceeded")
         legs.append((u, v, dep))
         t = dep + H.edges[u, v]["tt"]
     return t, legs
@@ -144,6 +146,11 @@ def run(H, occupancy, exits, method="ccrp"):
             (a, legs), s = min(cand, key=lambda c: c[0][0])
         else:
             raise ValueError(f"unknown method {method!r}")
+        if s in exits_set or not legs:
+            q = remaining[s]
+            remaining[s] = 0.0
+            groups.append((s, s, q, 0, [s]))
+            continue
         q = min([remaining[s]] + [R.avail(u, v, t) for u, v, t in legs])
         R.reserve(legs, q)
         remaining[s] -= q
