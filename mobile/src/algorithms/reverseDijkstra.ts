@@ -400,11 +400,20 @@ export function computeReverseDijkstra(
     targetExitLabel
   );
 
+  // The uncertain penalty steers the route but is not real walking time.
+  let walkingSeconds = 0;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const entry = edgeMap.get(`${path[i]}->${path[i + 1]}`);
+    if (entry) {
+      walkingSeconds += computeEdgeCost(entry.edge, 'normal');
+    }
+  }
+
   return {
     nodeIds: path,
     targetExitId,
     targetExitLabel,
-    estimatedSeconds: Math.max(1, Math.round(dist[startNodeId])),
+    estimatedSeconds: Math.max(1, Math.round(walkingSeconds)),
     mode: 'OFFLINE_REVERSE_DIJKSTRA',
     unreachable: false,
     usesUncertainEdge,

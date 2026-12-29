@@ -1238,3 +1238,39 @@ def test_19_unfreeze_and_reset_need_the_admin_key(monkeypatch) -> None:
         for path in ("/api/v1/unfreeze", "/api/v1/reset"):
             assert closed.post(path).status_code == 403
             assert closed.post(path, headers={"X-Admin-Key": ""}).status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# Test 20: The uncertain penalty steers routes but is not shown as time
+# ---------------------------------------------------------------------------
+
+
+def test_20_uncertain_penalty_is_not_part_of_the_shown_time() -> None:
+    client, _ = _make_test_client(graph_path=DEFAULT_GRAPH_PATH)
+    graph = client.app.state.graph
+    for edge_from, edge_to in (("c0_2", "EXIT_MAIN"), ("c0_s", "EXIT_SOUTH")):
+        client.post(
+            "/api/v1/report-hazard",
+            json={
+                "user_id": "voter_1",
+                "edge_from": edge_from,
+                "edge_to": edge_to,
+                "state": "uncertain",
+            },
+        )
+
+    # Nobody is queuing in an empty building, so the time is just the walking time
+    routes = client.get("/api/v1/routes", params={"mode": "live_only"}).json()["routes"]
+    assert len(routes) == 35
+    for room_id, route in routes.items():
+        path = route["nodeIds"]
+        walking = sum(graph.edges[u, v]["travel_time_s"] for u, v in zip(path, path[1:]))
+        assert route["usesUncertainEdge"] is True
+        assert route["estimatedSeconds"] == round(walking), room_id
+
+    # The same holds for a route planned by CCRP for a real person
+    client.post("/api/v1/presence", json={"user_id": "a", "room_id": "M401"})
+    route = client.get("/api/v1/route/M401", params={"mode": "live_only"}).json()
+    path = route["nodeIds"]
+    walking = sum(graph.edges[u, v]["travel_time_s"] for u, v in zip(path, path[1:]))
+    assert abs(route["estimatedSeconds"] - walking) <= 2

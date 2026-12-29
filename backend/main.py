@@ -333,7 +333,13 @@ def _format_routed_room(
 
 
 def _path_travel_time(H: nx.DiGraph, path: List[str]) -> float:
-    return float(sum(H.edges[u, v].get("tt", H.edges[u, v].get("travel_time_s", 1.0)) for u, v in zip(path, path[1:])))
+    return float(sum(H.edges[u, v]["travel_time_s"] for u, v in zip(path, path[1:])))
+
+
+def _uncertain_penalty_seconds(H: nx.DiGraph, path: List[str]) -> float:
+    """Extra routing cost of uncertain passages, which is not real walking time."""
+    routing_cost = float(sum(H.edges[u, v]["tt"] for u, v in zip(path, path[1:])))
+    return routing_cost - _path_travel_time(H, path)
 
 
 def _format_waves_route(
@@ -351,7 +357,7 @@ def _format_waves_route(
         prev_q, prev_arr = path_totals.get(key, (0.0, arr))
         path_totals[key] = (prev_q + q, min(prev_arr, arr))
         total_q += q
-        weighted_arrival += q * arr
+        weighted_arrival += q * (arr - _uncertain_penalty_seconds(H, path))
 
     best_path_tuple = max(
         path_totals.items(),

@@ -38,6 +38,8 @@ interface RoutableEdge {
   fromIdx: number;
   toIdx: number;
   tt: number;
+  /** Part of `tt` that only steers routing away from uncertain passages. */
+  penaltyS: number;
   cap: number;
   state: EdgeState;
   rawEdge: NetworkXEdge;
@@ -55,6 +57,8 @@ interface CcrpGroup {
   exitId: string;
   people: number;
   arrivalS: number;
+  /** Uncertain penalty inside `arrivalS`, which is not real walking time. */
+  penaltyS: number;
   path: string[];
 }
 
@@ -406,6 +410,7 @@ export function computeOfflineCcrpPlan(
     if (existingEdgeIdx !== undefined) {
       const existing = routableEdges[existingEdgeIdx];
       existing.tt = tt;
+      existing.penaltyS = tt - baseTt;
       existing.cap = cap;
       existing.state = effectiveState;
       existing.rawEdge = edge;
@@ -417,6 +422,7 @@ export function computeOfflineCcrpPlan(
         fromIdx,
         toIdx,
         tt,
+        penaltyS: tt - baseTt,
         cap,
         state: effectiveState,
         rawEdge: edge,
@@ -658,6 +664,7 @@ export function computeOfflineCcrpPlan(
         exitId: srcId,
         people: q,
         arrivalS: 0,
+        penaltyS: 0,
         path: [srcId],
       });
     } else {
@@ -677,8 +684,10 @@ export function computeOfflineCcrpPlan(
 
       const path: string[] = new Array(legs.length + 1);
       path[0] = nodeIds[legs[0].fromIdx];
+      let penaltyS = 0;
       for (let i = 0; i < legs.length; i += 1) {
         path[i + 1] = nodeIds[legs[i].toIdx];
+        penaltyS += routableEdges[legs[i].edgeIdx].penaltyS;
       }
 
       groups.push({
@@ -686,6 +695,7 @@ export function computeOfflineCcrpPlan(
         exitId: path[path.length - 1],
         people: q,
         arrivalS,
+        penaltyS,
         path,
       });
     }
@@ -736,7 +746,7 @@ export function computeOfflineCcrpPlan(
         });
       }
       totalQ += w.people;
-      weightedArrival += w.people * w.arrivalS;
+      weightedArrival += w.people * (w.arrivalS - w.penaltyS);
     }
 
     let bestAggregate: PathAggregate | null = null;
