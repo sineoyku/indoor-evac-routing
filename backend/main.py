@@ -9,6 +9,7 @@ Connects:
 
 from __future__ import annotations
 
+import hmac
 import json
 import re
 import sys
@@ -18,7 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 import networkx as nx
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -413,6 +414,12 @@ def create_app(
                 _unfreeze()
             if hazard_quorum.remove_expired_votes():
                 _bump_state_version(clear_cache=True)
+
+    def _require_admin_key(x_admin_key: str = Header(default="")) -> None:
+        if not cfg.admin_key or not hmac.compare_digest(
+            x_admin_key.encode("utf-8"), cfg.admin_key.encode("utf-8")
+        ):
+            raise HTTPException(status_code=403, detail="A valid X-Admin-Key is required.")
 
     app = FastAPI(
         dependencies=[Depends(_expire_old_state)],
@@ -996,7 +1003,7 @@ def create_app(
             "snapshot": snapshot,
         }
 
-    @app.post("/api/v1/unfreeze")
+    @app.post("/api/v1/unfreeze", dependencies=[Depends(_require_admin_key)])
     def post_unfreeze() -> dict:
         return {
             "status": "unfrozen",
@@ -1092,7 +1099,7 @@ def create_app(
             "active_hazards": full["active_hazards"],
         }
 
-    @app.post("/api/v1/reset")
+    @app.post("/api/v1/reset", dependencies=[Depends(_require_admin_key)])
     def post_reset() -> dict:
         nonlocal last_live_counts, frozen_active_users
         presence_store.clear()

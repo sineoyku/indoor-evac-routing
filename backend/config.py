@@ -9,7 +9,7 @@ graph (`data/examples/ornek_kat_grafigi_v2.json`) for the full 6-floor
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -82,6 +82,11 @@ class BackendConfig:
 
     graph_path: Path
     occupancy_bundle_path: Path
+
+    # Key for /unfreeze and /reset; both are closed when it is not set
+    admin_key: Optional[str] = field(
+        default_factory=lambda: os.getenv("EVAC_ADMIN_KEY") or None, repr=False
+    )
 
     # Presence store
     presence_ttl_seconds: int = int(os.getenv("EVAC_PRESENCE_TTL_SECONDS", "180"))

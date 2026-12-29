@@ -46,6 +46,16 @@ $env:EVAC_GRAPH_PATH="<path-to-building-graph.json>"
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
+### 5. Admin Key for `/unfreeze` and `/reset` (Optional)
+Both endpoints return HTTP 403 unless the server is started with `EVAC_ADMIN_KEY` and the request sends the same value. Choose your own key and never commit it.
+
+```bash
+# macOS / Linux (PowerShell: $env:EVAC_ADMIN_KEY="<your-key>")
+EVAC_ADMIN_KEY="<your-key>" uvicorn backend.main:app --host 0.0.0.0 --port 8000
+
+curl -X POST -H "X-Admin-Key: <your-key>" http://localhost:8000/api/v1/reset
+```
+
 ---
 
 ## API Endpoints
@@ -58,10 +68,10 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 | `GET` | `/api/v1/hazards` | Inspect all passage vote breakdowns and resolved quorum states |
 | `GET` | `/api/v1/occupancy` | Merged room occupancy (`term`, `day`, `slot`, `year`, `alpha`, `mode`: `hybrid` \| `live_only` \| `ml_only`) |
 | `POST` | `/api/v1/freeze` | Freeze occupancy snapshot when shaking starts and pre-compute frozen CCRP cache |
-| `POST` | `/api/v1/unfreeze` | Unfreeze occupancy and resume dynamic live/ML updates |
+| `POST` | `/api/v1/unfreeze` | Unfreeze occupancy and resume dynamic live/ML updates; needs the `X-Admin-Key` header |
 | `GET` | `/api/v1/routes` | Building-wide CCRP routes for all 35 classrooms (`cache_hit`, `computation_time_ms`, `summary`, `routes`) |
 | `GET` | `/api/v1/route/{room_id}` | Single-room/corridor mobile-compatible `RouteResult` (supports all 35 classes, 6 floor corridors, exit fast-path `0 s`, and Safe Refuge Area fallback) |
-| `POST` | `/api/v1/reset` | Reset presence, hazard votes, freeze state, and route cache (for demos/tests) |
+| `POST` | `/api/v1/reset` | Reset presence, hazard votes, freeze state, and route cache (for demos/tests); needs the `X-Admin-Key` header |
 
 ---
 

@@ -11,6 +11,8 @@ Covers all core requirements using FastAPI's TestClient:
 from __future__ import annotations
 
 from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.config import (
@@ -20,6 +22,15 @@ from backend.config import (
     BackendConfig,
 )
 from backend.main import create_app
+
+
+TEST_ADMIN_KEY = "test-admin-key"
+ADMIN_HEADERS = {"X-Admin-Key": TEST_ADMIN_KEY}
+
+
+@pytest.fixture(autouse=True)
+def _admin_key(monkeypatch) -> None:
+    monkeypatch.setenv("EVAC_ADMIN_KEY", TEST_ADMIN_KEY)
 
 
 class FakeClock:
@@ -464,7 +475,7 @@ def test_5_earthquake_freeze_and_unfreeze() -> None:
     assert routes_while_frozen["summary"]["total_evacuees"] == 35
 
     # Unfreeze -> dynamic calculation resumes (now 0 live users)
-    unfreeze_res = client.post("/api/v1/unfreeze").json()
+    unfreeze_res = client.post("/api/v1/unfreeze", headers=ADMIN_HEADERS).json()
     assert unfreeze_res["frozen"] is False
     assert unfreeze_res["was_frozen"] is True
 
@@ -473,7 +484,7 @@ def test_5_earthquake_freeze_and_unfreeze() -> None:
     assert occ_after_unfreeze["total_occupancy"] == 0
 
     # Reset endpoint sanity check
-    reset_res = client.post("/api/v1/reset").json()
+    reset_res = client.post("/api/v1/reset", headers=ADMIN_HEADERS).json()
     assert reset_res["status"] == "reset"
     assert reset_res["active_users"] == 0
     assert reset_res["frozen"] is False
@@ -768,7 +779,7 @@ def test_9_event_driven_ccrp_cache_behavior() -> None:
     assert still_frozen_cached["cache_hit"] is True
 
     # 6. Unfreeze invalidates cache and forces recomputation
-    client.post("/api/v1/unfreeze")
+    client.post("/api/v1/unfreeze", headers=ADMIN_HEADERS)
     after_unfreeze = client.get("/api/v1/route/M404", params={"mode": "live_only"}).json()
     assert after_unfreeze["frozen"] is False
     assert after_unfreeze["cache_hit"] is False
@@ -1190,3 +1201,40 @@ def test_18_votes_from_the_future_or_already_expired_are_rejected() -> None:
     assert _report_main_exit(client, "v", "blocked", clock.now + 30).status_code == 200
     clock.advance(7200)
     assert client.get("/api/v1/hazards").json()["hazards"] == []
+
+
+# ---------------------------------------------------------------------------
+# Test 19: /unfreeze and /reset need the admin key
+# ---------------------------------------------------------------------------
+
+
+def test_19_unfreeze_and_reset_need_the_admin_key(monkeypatch) -> None:
+    monkeypatch.setenv("EVAC_ADMIN_KEY", "secret-1")
+    client, _ = _make_test_client()
+    _report_users(client, "M103", 5)
+    assert client.post("/api/v1/freeze").status_code == 200  # stays open to phones
+
+    for path in ("/api/v1/unfreeze", "/api/v1/reset"):
+        assert client.post(path).status_code == 403
+        for wrong in ("secret-2", "", "şifre".encode("utf-8")):
+            res = client.post(path, headers={"X-Admin-Key": wrong})
+            assert res.status_code == 403
+    health = client.get("/api/v1/health").json()
+    assert health["frozen"] is True
+    assert health["active_users"] == 5
+
+    key = {"X-Admin-Key": "secret-1"}
+    assert client.post("/api/v1/unfreeze", headers=key).json()["was_frozen"] is True
+    assert client.post("/api/v1/reset", headers=key).json()["status"] == "reset"
+    assert client.get("/api/v1/health").json()["active_users"] == 0
+
+    # Without a key on the server both endpoints are closed to everyone
+    for unset in (None, ""):
+        if unset is None:
+            monkeypatch.delenv("EVAC_ADMIN_KEY")
+        else:
+            monkeypatch.setenv("EVAC_ADMIN_KEY", unset)
+        closed, _ = _make_test_client()
+        for path in ("/api/v1/unfreeze", "/api/v1/reset"):
+            assert closed.post(path).status_code == 403
+            assert closed.post(path, headers={"X-Admin-Key": ""}).status_code == 403
