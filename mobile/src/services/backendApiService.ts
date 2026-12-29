@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
 import { EdgeState, RouteResult } from '../types/evacuation';
-import { getCurrentAcademicContext } from './offlineOccupancyService';
+import {
+  getCurrentAcademicContext,
+  isOutsideClassHours,
+} from './offlineOccupancyService';
 
 export type PresenceSource =
   | 'on-device-ble'
@@ -280,6 +283,21 @@ export async function reportHazardVote(
   );
 }
 
+/**
+ * Outside class hours only live app users are counted, not the class forecast.
+ * A day or slot chosen by hand (demo time) keeps the backend's default mode.
+ */
+function resolveOccupancyMode(
+  options?: Pick<FetchRouteOptions, 'day' | 'slot' | 'mode'>
+): OccupancyMode | undefined {
+  if (options?.mode) {
+    return options.mode;
+  }
+  const usesDeviceClock =
+    options?.day === undefined && options?.slot === undefined;
+  return usesDeviceClock && isOutsideClassHours() ? 'live_only' : undefined;
+}
+
 export async function fetchCentralRoute(
   roomId: string,
   role: UserRole = 'student',
@@ -296,8 +314,9 @@ export async function fetchCentralRoute(
   if (options?.alpha !== undefined) {
     params.push(`alpha=${encodeURIComponent(String(options.alpha))}`);
   }
-  if (options?.mode) {
-    params.push(`mode=${encodeURIComponent(options.mode)}`);
+  const mode = resolveOccupancyMode(options);
+  if (mode) {
+    params.push(`mode=${encodeURIComponent(mode)}`);
   }
   if (options?.method) {
     params.push(`method=${encodeURIComponent(options.method)}`);
@@ -385,13 +404,14 @@ export async function triggerFreeze(
   }
 ): Promise<FreezeResponse | null> {
   const ctx = getCurrentAcademicContext();
+  const mode = resolveOccupancyMode(options);
   const payload = {
     term: options?.term ?? ctx.term,
     day: options?.day ?? ctx.day,
     slot: options?.slot ?? ctx.slot,
     year: options?.year ?? ctx.year,
     ...(options?.alpha !== undefined ? { alpha: options.alpha } : {}),
-    ...(options?.mode ? { mode: options.mode } : {}),
+    ...(mode ? { mode } : {}),
   };
 
   return requestJson<FreezeResponse>('/api/v1/freeze', {

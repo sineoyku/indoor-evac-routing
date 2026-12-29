@@ -163,6 +163,21 @@ export function resolveNearestSlot(slotOrMinutes: string | number): string {
   return bundle.slots[bestIdx] ?? '10:20';
 }
 
+const CLASS_HOURS_START_MIN = 8 * 60;
+const CLASS_HOURS_END_MIN = 21 * 60 + 30;
+
+/**
+ * True when no classes are held: all weekend, and weekdays before 08:00 or after 21:30.
+ */
+export function isOutsideClassHours(now: Date = new Date()): boolean {
+  const jsDay = now.getDay(); // 0=Sun, 6=Sat
+  if (jsDay === 0 || jsDay === 6) {
+    return true;
+  }
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  return minutes < CLASS_HOURS_START_MIN || minutes > CLASS_HOURS_END_MIN;
+}
+
 /**
  * Derive current academic term (Güz: Sep-Jan, Bahar: Feb-Jun, Yaz: Jul-Aug),
  * day (1..6), nearest official IEU slot (08:30..20:30), and clamped year (2025..2030)
@@ -232,6 +247,7 @@ function resolveOptions(options?: OfflineOccupancyOptions): {
   alpha: number;
   scheduleKey: string;
   growthMultiplier: number;
+  isBuildingEmpty: boolean;
 } {
   const ctx = getCurrentAcademicContext(options?.now);
   const term = options?.term ? normalizeAcademicTerm(options.term) : ctx.term;
@@ -247,6 +263,11 @@ function resolveOptions(options?: OfflineOccupancyOptions): {
   const yearsDelta = Math.max(0, year - bundle.base_year);
   const growthMultiplier = Math.pow(1 + bundle.annual_growth_rate, yearsDelta);
   const scheduleKey = `${term}_${day}_${slot}`;
+  // A day or slot chosen by hand (demo time) always uses the forecast.
+  const isBuildingEmpty =
+    options?.day === undefined &&
+    options?.slot === undefined &&
+    isOutsideClassHours(options?.now);
 
   return {
     term,
@@ -257,6 +278,7 @@ function resolveOptions(options?: OfflineOccupancyOptions): {
     alpha,
     scheduleKey,
     growthMultiplier,
+    isBuildingEmpty,
   };
 }
 
@@ -286,10 +308,12 @@ function computeRoomEstimate(
     };
   }
 
-  const rawEnrolledPred = Math.min(
-    capacity,
-    Math.max(0, Math.round(entry.raw * resolved.growthMultiplier))
-  );
+  const rawEnrolledPred = resolved.isBuildingEmpty
+    ? 0
+    : Math.min(
+        capacity,
+        Math.max(0, Math.round(entry.raw * resolved.growthMultiplier))
+      );
   const count = Math.min(
     capacity,
     Math.max(0, Math.round(rawEnrolledPred * resolved.alpha))
