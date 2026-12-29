@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 import networkx as nx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -387,9 +387,27 @@ def create_app(
     occupancy_engine = OccupancyEngine(
         bundle_path=cfg.occupancy_bundle_path,
         clock=clock,
+        freeze_ttl_seconds=cfg.freeze_ttl_seconds,
     )
 
+    def _unfreeze() -> dict:
+        """End the freeze and clear everything that was kept because of it."""
+        nonlocal last_live_counts, frozen_active_users
+        with cache_lock:
+            result = occupancy_engine.unfreeze()
+            frozen_active_users = 0
+            last_live_counts = dict(presence_store.get_live_counts())
+            _bump_state_version(clear_cache=True)
+            return result
+
+    def _end_expired_freeze() -> None:
+        """Runs before every request, so no endpoint sees an expired freeze."""
+        with cache_lock:
+            if occupancy_engine.is_freeze_expired():
+                _unfreeze()
+
     app = FastAPI(
+        dependencies=[Depends(_end_expired_freeze)],
         title="M Block Indoor Evacuation Routing Backend",
         version="1.0.0",
         description=(
@@ -964,15 +982,9 @@ def create_app(
 
     @app.post("/api/v1/unfreeze")
     def post_unfreeze() -> dict:
-        nonlocal last_live_counts, frozen_active_users
-        result = occupancy_engine.unfreeze()
-        with cache_lock:
-            frozen_active_users = 0
-            last_live_counts = dict(presence_store.get_live_counts())
-            _bump_state_version(clear_cache=True)
         return {
             "status": "unfrozen",
-            **result,
+            **_unfreeze(),
         }
 
     @app.get("/api/v1/routes")

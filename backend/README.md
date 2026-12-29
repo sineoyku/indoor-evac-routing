@@ -7,7 +7,7 @@ Lightweight, graph-agnostic central server connecting the React Native mobile ap
 - **Building Graph (`data/m_block_graph.json`, default):** Full 6-floor M Block graph (Floors 0–5, 35 classrooms, 6 floor corridors, 2 main exits `EXIT_MAIN` & `EXIT_SOUTH`, 146 nodes, 334 directed edges). Swappable via `EVAC_GRAPH_PATH`.
 - **Presence Store (`presence_store.py`):** Deduplicated active-user room counter per `user_id` with `180 s` TTL.
 - **Hazard Quorum (`hazard_quorum.py`):** Waze-style majority voting per undirected passage (`3+` blocked votes or `>= 20%` with min `2` votes; 1–2 unconfirmed votes mark the passage `uncertain`; atomic `previous_effective_state` tracking).
-- **Hybrid Occupancy & Freeze Engine (`occupancy_engine.py`):** Merges live BLE presence with `backend/data/offline_occupancy_bundle.json` (2025–2030 Trend-Adjusted KNN, `g = +4.70%/year`, `alpha = 0.70`) and freezes the building snapshot during earthquake shaking.
+- **Hybrid Occupancy & Freeze Engine (`occupancy_engine.py`):** Merges live BLE presence with `backend/data/offline_occupancy_bundle.json` (2025–2030 Trend-Adjusted KNN, `g = +4.70%/year`, `alpha = 0.70`) and freezes the building snapshot during earthquake shaking. A freeze ends by itself after 30 minutes (`EVAC_FREEZE_TTL_SECONDS`, default `1800`); freezing again does not extend it.
 - **Event-Driven CCRP Cache & Virtual Corridor Probes (`main.py` + `routing/ccrp.py`):**
   - Imports and calls `routing/ccrp.py` directly.
   - Caches building-wide CCRP plans in RAM (`CACHE_TTL_SECONDS = 60 s`) keyed by `state_version` (invalidated only when effective hazards, live room counts, or freeze state actually change; pre-computed immediately on `/api/v1/freeze`).

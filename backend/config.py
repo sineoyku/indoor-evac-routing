@@ -86,6 +86,9 @@ class BackendConfig:
     # Presence store
     presence_ttl_seconds: int = int(os.getenv("EVAC_PRESENCE_TTL_SECONDS", "180"))
 
+    # A freeze ends by itself after this long
+    freeze_ttl_seconds: int = int(os.getenv("EVAC_FREEZE_TTL_SECONDS", "1800"))
+
     # Waze-style hazard quorum
     hazard_min_block_votes: int = int(os.getenv("EVAC_HAZARD_MIN_BLOCK_VOTES", "3"))
     hazard_block_ratio: float = float(os.getenv("EVAC_HAZARD_BLOCK_RATIO", "0.20"))

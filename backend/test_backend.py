@@ -1018,3 +1018,72 @@ def test_12_corridor_virtual_probe_queue_aware_and_non_distorting() -> None:
     assert c3_safe["unreachable"] is False
     assert c3_safe["targetExitId"] in ("EXIT_MAIN", "EXIT_SOUTH")
     assert c3_safe["estimatedSeconds"] > 0
+
+
+# ---------------------------------------------------------------------------
+# Test 13-14: A freeze ends by itself after its time limit
+# ---------------------------------------------------------------------------
+
+
+def _report_users(client: TestClient, room_id: str, count: int) -> None:
+    for i in range(count):
+        client.post(
+            "/api/v1/presence",
+            json={"user_id": f"{room_id}_u_{i}", "room_id": room_id},
+        )
+
+
+def test_13_freeze_ends_after_ttl_and_clears_frozen_state() -> None:
+    client, clock = _make_test_client()
+    live = {"mode": "live_only"}
+    _report_users(client, "M103", 10)
+    client.post("/api/v1/freeze", json=live)
+
+    # 2 of 10 frozen users reach the 20% ratio, so the passage is blocked
+    for user_id in ("voter_1", "voter_2"):
+        client.post(
+            "/api/v1/report-hazard",
+            json={
+                "user_id": user_id,
+                "edge_from": "S_big_F1",
+                "edge_to": "S_big_F0",
+                "state": "blocked",
+            },
+        )
+
+    clock.advance(1799)
+    frozen = client.get("/api/v1/routes", params=live).json()
+    assert frozen["frozen"] is True
+    assert frozen["summary"]["total_evacuees"] == 10
+    assert set(frozen["active_hazards"].values()) == {"blocked"}
+
+    clock.advance(1)
+    thawed = client.get("/api/v1/routes", params=live).json()
+    assert thawed["frozen"] is False
+    assert thawed["cache_hit"] is False
+    assert thawed["summary"]["total_evacuees"] == 0
+    # The frozen user count is gone too, so 2 votes only mean "uncertain"
+    assert set(thawed["active_hazards"].values()) == {"uncertain"}
+
+    health = client.get("/api/v1/health").json()
+    assert health["frozen"] is False
+    assert health["frozen_at"] is None
+
+    # A new freeze gets its own full time limit
+    _report_users(client, "M101", 4)
+    client.post("/api/v1/freeze", json=live)
+    clock.advance(1799)
+    occupancy = client.get("/api/v1/occupancy", params=live).json()
+    assert occupancy["frozen"] is True
+    assert occupancy["total_occupancy"] == 4
+
+
+def test_14_freezing_again_does_not_extend_the_ttl() -> None:
+    client, clock = _make_test_client()
+    client.post("/api/v1/freeze")
+    clock.advance(1000)
+    assert client.post("/api/v1/freeze").json()["frozen"] is True
+    clock.advance(799)
+    assert client.get("/api/v1/health").json()["frozen"] is True
+    clock.advance(1)
+    assert client.get("/api/v1/health").json()["frozen"] is False

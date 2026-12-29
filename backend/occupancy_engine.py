@@ -46,9 +46,11 @@ class OccupancyEngine:
         self,
         bundle_path: str | Path,
         clock: Callable[[], float] = time.time,
+        freeze_ttl_seconds: float = 1800,
     ) -> None:
         self.bundle_path = Path(bundle_path)
         self._clock = clock
+        self.freeze_ttl_seconds = freeze_ttl_seconds
         self._lock = threading.RLock()
 
         with self.bundle_path.open("r", encoding="utf-8") as f:
@@ -69,6 +71,7 @@ class OccupancyEngine:
 
         self._frozen: bool = False
         self._frozen_at: Optional[float] = None
+        self._freeze_expires_at: Optional[float] = None
         self._frozen_snapshot: Optional[dict] = None
 
     @property
@@ -311,6 +314,9 @@ class OccupancyEngine:
             ts = self._clock()
             snapshot["frozen"] = True
             snapshot["frozen_at"] = ts
+            if not self._frozen:
+                # Freezing again must not extend the time limit
+                self._freeze_expires_at = ts + self.freeze_ttl_seconds
             self._frozen = True
             self._frozen_at = ts
             self._frozen_snapshot = copy.deepcopy(snapshot)
@@ -322,8 +328,17 @@ class OccupancyEngine:
             was_frozen = self._frozen
             self._frozen = False
             self._frozen_at = None
+            self._freeze_expires_at = None
             self._frozen_snapshot = None
             return {
                 "frozen": False,
                 "was_frozen": was_frozen,
             }
+
+    def is_freeze_expired(self) -> bool:
+        """True while a freeze is still active but past its time limit."""
+        with self._lock:
+            return (
+                self._freeze_expires_at is not None
+                and self._clock() >= self._freeze_expires_at
+            )
