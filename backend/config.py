@@ -93,6 +93,7 @@ class BackendConfig:
     hazard_min_block_votes: int = int(os.getenv("EVAC_HAZARD_MIN_BLOCK_VOTES", "3"))
     hazard_block_ratio: float = float(os.getenv("EVAC_HAZARD_BLOCK_RATIO", "0.20"))
     hazard_min_ratio_votes: int = int(os.getenv("EVAC_HAZARD_MIN_RATIO_VOTES", "2"))
+    hazard_vote_ttl_seconds: int = int(os.getenv("EVAC_HAZARD_VOTE_TTL_SECONDS", "7200"))
 
     # Default ML occupancy query parameters
     default_term: str = os.getenv("EVAC_DEFAULT_TERM", "Güz")

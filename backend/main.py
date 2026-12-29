@@ -383,6 +383,7 @@ def create_app(
         block_ratio=cfg.hazard_block_ratio,
         min_ratio_votes=cfg.hazard_min_ratio_votes,
         clock=clock,
+        vote_ttl_seconds=cfg.hazard_vote_ttl_seconds,
     )
     occupancy_engine = OccupancyEngine(
         bundle_path=cfg.occupancy_bundle_path,
@@ -400,14 +401,16 @@ def create_app(
             _bump_state_version(clear_cache=True)
             return result
 
-    def _end_expired_freeze() -> None:
-        """Runs before every request, so no endpoint sees an expired freeze."""
+    def _expire_old_state() -> None:
+        """Runs before every request, so no endpoint sees an expired freeze or vote."""
         with cache_lock:
             if occupancy_engine.is_freeze_expired():
                 _unfreeze()
+            if hazard_quorum.remove_expired_votes():
+                _bump_state_version(clear_cache=True)
 
     app = FastAPI(
-        dependencies=[Depends(_end_expired_freeze)],
+        dependencies=[Depends(_expire_old_state)],
         title="M Block Indoor Evacuation Routing Backend",
         version="1.0.0",
         description=(

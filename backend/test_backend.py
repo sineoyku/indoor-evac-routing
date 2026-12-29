@@ -1087,3 +1087,60 @@ def test_14_freezing_again_does_not_extend_the_ttl() -> None:
     assert client.get("/api/v1/health").json()["frozen"] is True
     clock.advance(1)
     assert client.get("/api/v1/health").json()["frozen"] is False
+
+
+# ---------------------------------------------------------------------------
+# Test 15-16: Hazard votes expire
+# ---------------------------------------------------------------------------
+
+
+def _vote_main_exit(client: TestClient, user_id: str, state: str = "blocked") -> dict:
+    return client.post(
+        "/api/v1/report-hazard",
+        json={
+            "user_id": user_id,
+            "edge_from": "c0_2",
+            "edge_to": "EXIT_MAIN",
+            "state": state,
+        },
+    ).json()
+
+
+def test_15_expired_votes_reopen_the_passage_and_refresh_routes() -> None:
+    client, clock = _make_test_client(graph_path=DEFAULT_GRAPH_PATH)
+    query = {"mode": "ml_only"}
+    open_routes = client.get("/api/v1/routes", params=query).json()["routes"]
+    for user_id in ("voter_1", "voter_2", "voter_3"):
+        _vote_main_exit(client, user_id)
+
+    clock.advance(7199)
+    blocked = client.get("/api/v1/routes", params=query).json()
+    assert set(blocked["active_hazards"].values()) == {"blocked"}
+    assert blocked["routes"] != open_routes
+
+    # One second later the routes cached above must not be served again
+    clock.advance(1)
+    reopened = client.get("/api/v1/routes", params=query).json()
+    assert reopened["active_hazards"] == {}
+    assert reopened["cache_hit"] is False
+    assert reopened["routes"] == open_routes
+    assert client.get("/api/v1/hazards").json()["hazards"] == []
+
+
+def test_16_each_vote_expires_on_its_own_and_voting_again_renews_it() -> None:
+    client, clock = _make_test_client(graph_path=DEFAULT_GRAPH_PATH)
+    for user_id in ("voter_1", "voter_2", "voter_3"):
+        _vote_main_exit(client, user_id)
+
+    clock.advance(7000)
+    _vote_main_exit(client, "voter_1")
+    clock.advance(200)  # voter_2 and voter_3 expire, voter_1 was renewed
+
+    hazard = client.get("/api/v1/hazards").json()["hazards"][0]
+    assert hazard["votes"]["blocked"] == 1
+    assert hazard["effective_state"] == "uncertain"
+
+    # Expired votes do not count toward a new quorum
+    result = _vote_main_exit(client, "voter_4")
+    assert result["votes"]["total"] == 2
+    assert result["effective_state"] == "uncertain"

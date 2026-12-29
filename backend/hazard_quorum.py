@@ -2,6 +2,7 @@
 
 Key guarantees:
   - One active vote per `(user_id, canonical_edge)` to prevent spam.
+  - A vote stops counting `vote_ttl_seconds` (default 2 hours) after it was cast.
   - Bidirectional consistency: `(u, v)` and `(v, u)` share votes and resolved state.
   - Parametric quorum thresholds:
       * `blocked` if `blocked_votes >= min_block_votes` (default 3)
@@ -24,6 +25,7 @@ VALID_STATES = ("normal", "uncertain", "blocked")
 MIN_BLOCK_VOTES = 3
 BLOCK_RATIO = 0.20
 MIN_RATIO_VOTES = 2
+VOTE_TTL_SECONDS = 7200
 
 
 def canonical_edge(edge_from: str, edge_to: str) -> Tuple[str, str]:
@@ -40,10 +42,12 @@ class HazardQuorum:
         block_ratio: float = BLOCK_RATIO,
         min_ratio_votes: int = MIN_RATIO_VOTES,
         clock: Callable[[], float] = time.time,
+        vote_ttl_seconds: float = VOTE_TTL_SECONDS,
     ) -> None:
         self.min_block_votes = min_block_votes
         self.block_ratio = block_ratio
         self.min_ratio_votes = min_ratio_votes
+        self.vote_ttl_seconds = vote_ttl_seconds
         self._clock = clock
         self._lock = threading.RLock()
         # canonical_edge -> {user_id: (state, timestamp)}
@@ -187,6 +191,26 @@ class HazardQuorum:
                 if resolved != "normal":
                     count += 1
             return count
+
+    def remove_expired_votes(self) -> bool:
+        """Drop votes past their time limit. Returns True if any were dropped."""
+        with self._lock:
+            oldest_valid = self._clock() - self.vote_ttl_seconds
+            removed = False
+            for key, edge_votes in list(self._votes.items()):
+                valid = {
+                    user_id: vote
+                    for user_id, vote in edge_votes.items()
+                    if vote[1] > oldest_valid
+                }
+                if len(valid) == len(edge_votes):
+                    continue
+                removed = True
+                if valid:
+                    self._votes[key] = valid
+                else:
+                    del self._votes[key]
+            return removed
 
     def clear(self) -> None:
         """Reset all hazard votes."""
