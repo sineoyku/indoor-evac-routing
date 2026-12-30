@@ -1,0 +1,537 @@
+{
+ "type": "FeatureCollection",
+ "name": "m_block_floor_0",
+ "coordinate_frame": "local metres, x east, y north",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "corridor",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       1.0,
+       0.35
+      ],
+      [
+       15.11,
+       0.35
+      ],
+      [
+       15.11,
+       5.12
+      ],
+      [
+       14.19,
+       5.12
+      ],
+      [
+       14.19,
+       5.33
+      ],
+      [
+       15.11,
+       5.33
+      ],
+      [
+       15.11,
+       8.64
+      ],
+      [
+       27.9,
+       8.64
+      ],
+      [
+       27.3,
+       16.5
+      ],
+      [
+       26.9,
+       17.8
+      ],
+      [
+       28.0,
+       22.6
+      ],
+      [
+       28.3,
+       23.6
+      ],
+      [
+       33.2,
+       30.4
+      ],
+      [
+       21.81,
+       34.08
+      ],
+      [
+       20.86,
+       32.93
+      ],
+      [
+       15.11,
+       32.93
+      ],
+      [
+       15.11,
+       35.34
+      ],
+      [
+       14.24,
+       35.34
+      ],
+      [
+       14.24,
+       35.8
+      ],
+      [
+       20.22,
+       35.8
+      ],
+      [
+       20.22,
+       36.58
+      ],
+      [
+       20.86,
+       36.58
+      ],
+      [
+       20.86,
+       40.3
+      ],
+      [
+       1.0,
+       40.3
+      ],
+      [
+       1.0,
+       35.53
+      ],
+      [
+       10.56,
+       35.53
+      ],
+      [
+       10.56,
+       35.83
+      ],
+      [
+       12.31,
+       35.83
+      ],
+      [
+       12.31,
+       35.64
+      ],
+      [
+       11.26,
+       35.64
+      ],
+      [
+       11.26,
+       5.33
+      ],
+      [
+       12.19,
+       5.33
+      ],
+      [
+       12.19,
+       5.12
+      ],
+      [
+       1.0,
+       5.12
+      ],
+      [
+       1.0,
+       0.35
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "room",
+    "floor": 0,
+    "id": "M01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       1.0,
+       23.2
+      ],
+      [
+       1.0,
+       35.15
+      ],
+      [
+       10.55,
+       35.15
+      ],
+      [
+       10.55,
+       34.8
+      ],
+      [
+       11.05,
+       34.8
+      ],
+      [
+       11.05,
+       33.95
+      ],
+      [
+       11.35,
+       33.95
+      ],
+      [
+       11.35,
+       33.0
+      ],
+      [
+       10.55,
+       32.85
+      ],
+      [
+       10.55,
+       25.8
+      ],
+      [
+       11.35,
+       25.65
+      ],
+      [
+       11.35,
+       24.7
+      ],
+      [
+       11.05,
+       24.7
+      ],
+      [
+       11.05,
+       23.7
+      ],
+      [
+       10.55,
+       23.7
+      ],
+      [
+       10.55,
+       23.2
+      ],
+      [
+       1.0,
+       23.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "stair",
+    "floor": 0,
+    "id": "S_north_F0"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2.18,
+       35.53
+      ],
+      [
+       6.88,
+       35.53
+      ],
+      [
+       6.88,
+       40.3
+      ],
+      [
+       2.18,
+       40.3
+      ],
+      [
+       2.18,
+       35.53
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "stair",
+    "floor": 0,
+    "id": "S_south_F0"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2.18,
+       0.35
+      ],
+      [
+       6.88,
+       0.35
+      ],
+      [
+       6.88,
+       5.13
+      ],
+      [
+       2.18,
+       5.13
+      ],
+      [
+       2.18,
+       0.35
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "elevator",
+    "floor": 0,
+    "id": "Elev_F0"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       9.75,
+       40.27
+      ],
+      [
+       13.13,
+       40.27
+      ],
+      [
+       13.13,
+       43.3
+      ],
+      [
+       9.75,
+       43.3
+      ],
+      [
+       9.75,
+       40.27
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "exit",
+    "floor": 0,
+    "id": "EXIT_MAIN",
+    "width_m": 2.4
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       25.9,
+       17.8
+      ],
+      [
+       29.2,
+       17.8
+      ],
+      [
+       29.2,
+       22.8
+      ],
+      [
+       25.9,
+       22.8
+      ],
+      [
+       25.9,
+       17.8
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "exit",
+    "floor": 0,
+    "id": "EXIT_SOUTH",
+    "width_m": 1.5
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       9.5,
+       -1.2
+      ],
+      [
+       12.3,
+       -1.2
+      ],
+      [
+       12.3,
+       0.3
+      ],
+      [
+       9.5,
+       0.3
+      ],
+      [
+       9.5,
+       -1.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "door",
+    "floor": 0,
+    "id": "d_M01_a",
+    "width_m": 0.99
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.22,
+     33.47
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "door",
+    "floor": 0,
+    "id": "d_M01_b",
+    "width_m": 0.99
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.22,
+     25.18
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "hose_cabinet",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.36,
+     17.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "extinguisher",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.75,
+     5.62
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "hose_cabinet",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.46,
+     5.02
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "extinguisher",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.25,
+     35.81
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "hose_cabinet",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.46,
+     35.63
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "extinguisher",
+    "floor": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.72,
+     35.05
+    ]
+   }
+  }
+ ]
+}

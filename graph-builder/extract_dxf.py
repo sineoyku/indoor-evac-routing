@@ -127,6 +127,25 @@ def polygon(mask, door_swings=()):
     return [[round(x, 2), round(y, 2)] for x, y in ring]
 
 
+def corridor_shape(mask, rooms, swings, area) -> dict:
+    """Outline of the corridor and its clear width between the classrooms."""
+    x0, y0 = GRID[:2]
+    spans = {}
+    for i in np.flatnonzero(mask.any(axis=1)):
+        edges = np.flatnonzero(np.diff(np.concatenate(([0], mask[i].astype(int), [0]))))
+        a, b = max(zip(edges[::2], edges[1::2]), key=lambda s: s[1] - s[0])
+        spans[y0 + i * CELL] = (x0 + a * CELL, x0 + b * CELL)
+    room_y = [p[1] for r in rooms.values() if r["x"] < LIFT_CORNER[0] for p in r["polygon"]]
+    inner = [s for y, s in spans.items() if min(room_y) + 1 < y < max(room_y) - 1]
+    west, east = (float(np.median([s[k] for s in inner])) for k in (0, 1))
+    return {
+        "area_m2": round(area, 1),
+        "west_x": round(west, 2),
+        "east_x": round(east, 2),
+        "polygon": polygon(mask, [s for s in swings if west < s.centroid.x < east]),
+    }
+
+
 def extract(dxf: str, floor: int) -> dict:
     layers = load_floor(dxf, floor)
     lift = [p for e, v in layers["ASANSÖR"] if e.dxftype() != "INSERT" for p in v]
@@ -252,16 +271,11 @@ def extract(dxf: str, floor: int) -> dict:
     for r in rooms.values():
         r["doors"].sort(key=lambda d: -d["y"])
 
-    # Clear corridor width per raster row, between the classrooms.
-    mask, spans = regions == corridor, {}
-    for i in np.flatnonzero(mask.any(axis=1)):
-        edges = np.flatnonzero(np.diff(np.concatenate(([0], mask[i].astype(int), [0]))))
-        a, b = max(zip(edges[::2], edges[1::2]), key=lambda s: s[1] - s[0])
-        spans[y0 + i * CELL] = (x0 + a * CELL, x0 + b * CELL)
-    lift_x = LIFT_CORNER[0]
-    room_y = [p[1] for r in rooms.values() if r["x"] < lift_x for p in r["polygon"]]
-    inner = [s for y, s in spans.items() if min(room_y) + 1 < y < max(room_y) - 1]
-    west, east = (float(np.median([s[k] for s in inner])) for k in (0, 1))
+    # The ground-floor lobby is open to the east, so it is not a closed region there.
+    # Its outline is entered by hand in overrides/floor_0.json.
+    corridor_out = None
+    if any(d["opens_to_corridor"] for r in rooms.values() for d in r["doors"]):
+        corridor_out = corridor_shape(regions == corridor, rooms, swings, area[corridor])
 
     stair = []                                        # floor 5 draws the treads as blocks
     for e, v in layers.get("MERDİVEN", []):
@@ -280,12 +294,7 @@ def extract(dxf: str, floor: int) -> dict:
         "source": Path(dxf).name,
         "units": "m",
         "rooms": sorted(rooms.values(), key=lambda r: r["code"]),
-        "corridor": {
-            "area_m2": round(area[corridor], 1),
-            "west_x": round(west, 2),
-            "east_x": round(east, 2),
-            "polygon": polygon(mask, [s for s in swings if west < s.centroid.x < east]),
-        },
+        "corridor": corridor_out,
         "stairs": {
             # Up to the lift wall: floor 5 also has a ship's ladder north of it.
             "north": bbox([p for p in stair if 30 < p[1] < LIFT_CORNER[1] + 0.1 and p[0] < 9]),

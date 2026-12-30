@@ -15,7 +15,7 @@ FLOORS = bfd.SUPPORTED_FLOORS
 
 
 def centre_node(floor):
-    return "KOR" if floor == 4 else f"c{floor}_3"
+    return {0: "c0_2", 4: "KOR"}.get(floor, f"c{floor}_3")
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +43,7 @@ def test_both_directions_of_a_passage_match(built):
         assert G.edges[v, u] == e
 
 
-@pytest.mark.parametrize("floor", FLOORS)
+@pytest.mark.parametrize("floor", [1, 2, 3, 4, 5])
 def test_corridor_narrows_before_the_stair_halls(built, floor):
     _, G, _ = built
     middle, north, south = (3.0, 2.0, 2.1) if floor == 5 else (3.8, 1.8, 1.8)
@@ -104,3 +104,12 @@ def test_check_floor_reports_a_collapsed_staircase(built):
     drawing["stairs"]["north"] = [x1, y1, x1, y2]
     problems = bfd.check_floor(G, 5, drawing, overrides)
     assert len(problems) == 1 and problems[0].startswith("S_north_F5 is only 0.0 x")
+
+
+def test_exits_move_to_the_facade_but_keep_their_width(built):
+    current, G, _ = built
+    for exit_id, lobby in (("EXIT_MAIN", "c0_2"), ("EXIT_SOUTH", "c0_s")):
+        assert G.nodes[exit_id]["width"] == current.nodes[exit_id]["width"]
+        assert G.edges[lobby, exit_id]["width"] == current.edges[lobby, exit_id]["width"]
+    assert G.nodes["EXIT_MAIN"]["x"] > 25
+    assert G.nodes["EXIT_SOUTH"]["y"] < 0.5

@@ -12,7 +12,7 @@ Outputs:
 The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
 
 Usage:
-    python graph-builder/build_from_drawing.py 1 2 3 4 5
+    python graph-builder/build_from_drawing.py 0 1 2 3 4 5
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from capacities import add_capacities, load_graph, save_graph  # noqa: E402
 CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
-SUPPORTED_FLOORS = (1, 2, 3, 4, 5)
+SUPPORTED_FLOORS = (0, 1, 2, 3, 4, 5)
 SEAT_AREA_M2 = (0.9, 3.0)     # plausible floor area per seat (floor 5 is drawn at 1.0)
 MIN_STAIR_M = 3.0             # a two-flight staircase is larger than this both ways
 DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
@@ -73,6 +73,11 @@ def distance_to_ring(x, y, ring):
     return best
 
 
+def corridor_of(drawing, overrides):
+    """The corridor as drawn, or the lobby entered by hand where the drawing has none."""
+    return drawing["corridor"] or overrides["corridor"]
+
+
 def used_rooms(drawing, overrides):
     """Rooms that belong in the graph. Skips go by position, because codes can repeat."""
     rooms = list(drawing["rooms"])
@@ -86,7 +91,8 @@ def used_rooms(drawing, overrides):
 
 def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> None:
     """Move one floor of G onto the drawing. Adds and removes no node or edge."""
-    corridor = drawing["corridor"]
+    corridor = corridor_of(drawing, overrides)
+    exits = overrides.get("exits", {})
     mid_x = round((corridor["west_x"] + corridor["east_x"]) / 2, 2)
     corridor_width = round(corridor["east_x"] - corridor["west_x"], 2)
     north, south = f"c{floor}_n", f"c{floor}_s"
@@ -103,7 +109,7 @@ def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> 
             raise ValueError(f"{r['code']}: {len(r['doors'])} doors drawn, app has {len(doors)}")
         G.nodes[r["code"]].update(x=r["x"], y=r["y"], box=box_of(r["polygon"]))
         for node, door in zip(doors, r["doors"]):
-            if not door["opens_to_corridor"]:
+            if drawing["corridor"] and not door["opens_to_corridor"]:
                 raise ValueError(f"{node} does not open to the corridor")
             G.nodes[node].update(x=door["x"], y=door["y"], width=door["tag_width_m"] or door["leaf_m"])
 
@@ -114,20 +120,26 @@ def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> 
         G.nodes[end].update(x=mid_x, y=y)
     x, y = centre(drawing["lift"])
     G.nodes[f"Elev_F{floor}"].update(x=x, y=y, box=drawing["lift"])
+    for n, d in exits.items():
+        x, y = centre(d["box"])
+        G.nodes[n].update(x=x, y=y, box=d["box"], width=d["width_m"])
 
     # Corridor nodes between the halls sit level with the doors they serve.
     for n, d in G.nodes(data=True):
         if d["floor"] == floor and d["type"] == "corridor" and n not in (north, south):
             ys = [G.nodes[m]["y"] for m in G.successors(n) if G.nodes[m]["type"] == "door"]
             d.update(x=mid_x, y=round(sum(ys) / len(ys), 2))
+    for n, d in overrides.get("corridor_nodes", {}).items():
+        G.nodes[n].update(x=d["at"][0], y=d["at"][1])
 
     for u, v, e in G.edges(data=True):
         a, b = G.nodes[u], G.nodes[v]
         if a["floor"] != floor or b["floor"] != floor:
             continue                                  # flights between floors are not redrawn
         kinds = {a["type"], b["type"]}
-        if kinds & {"stair", "elevator"}:             # walk to the edge of the stairs, not the middle
-            core, other = (a, b) if a["type"] in ("stair", "elevator") else (b, a)
+        boxed = {"stair", "elevator", "exit"}
+        if kinds & boxed:                             # walk to the edge of the box, not the middle
+            core, other = (a, b) if a["type"] in boxed else (b, a)
             length = distance_to_box(other["x"], other["y"], core["box"])
         else:
             length = math.dist((a["x"], a["y"]), (b["x"], b["y"]))
@@ -138,6 +150,8 @@ def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> 
         elif kinds == {"corridor", "stair"}:
             side = "north" if north in (u, v) else "south"
             e["width"] = overrides["stair_access"][side]["width_m"]
+        elif "exit" in kinds:
+            e["width"] = exits[u if u in exits else v]["width_m"]
 
 
 def check_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> list[str]:
@@ -145,7 +159,7 @@ def check_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> li
     problems = []
     rooms = used_rooms(drawing, overrides)
     ring = {r["code"]: r["polygon"] for r in rooms}
-    corridor = drawing["corridor"]["polygon"]
+    corridor = corridor_of(drawing, overrides)["polygon"]
     for n, d in G.nodes(data=True):
         if d["floor"] != floor:
             continue
@@ -189,12 +203,14 @@ def floor_geojson(floor: int, drawing: dict, overrides: dict, G: nx.DiGraph) -> 
     def point(x, y):
         return {"type": "Point", "coordinates": [x, y]}
 
-    features = [feature("corridor", area(drawing["corridor"]["polygon"]))]
+    features = [feature("corridor", area(corridor_of(drawing, overrides)["polygon"]))]
     features += [feature("room", area(r["polygon"]), id=r["code"])
                  for r in used_rooms(drawing, overrides)]
     features += [feature("stair", rectangle(drawing["stairs"][s]), id=f"S_{s}_F{floor}")
                  for s in ("north", "south")]
     features.append(feature("elevator", rectangle(drawing["lift"]), id=f"Elev_F{floor}"))
+    features += [feature("exit", rectangle(d["box"]), id=n, width_m=d["width_m"])
+                 for n, d in overrides.get("exits", {}).items()]
     features += [feature("door", point(d["x"], d["y"]), id=n, width_m=d["width"])
                  for n, d in G.nodes(data=True) if d["floor"] == floor and d["type"] == "door"]
     features += [feature(e["kind"], point(e["x"], e["y"])) for e in drawing["fire_equipment"]]

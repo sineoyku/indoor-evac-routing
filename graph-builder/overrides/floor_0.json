@@ -1,0 +1,83 @@
+{
+  "skip_rooms": [],
+  "corridor": {
+    "west_x": 11.26,
+    "east_x": 15.11,
+    "polygon": [
+      [1.0, 0.35],
+      [15.11, 0.35],
+      [15.11, 5.12],
+      [14.19, 5.12],
+      [14.19, 5.33],
+      [15.11, 5.33],
+      [15.11, 8.64],
+      [27.9, 8.64],
+      [27.3, 16.5],
+      [26.9, 17.8],
+      [28.0, 22.6],
+      [28.3, 23.6],
+      [33.2, 30.4],
+      [21.81, 34.08],
+      [20.86, 32.93],
+      [15.11, 32.93],
+      [15.11, 35.34],
+      [14.24, 35.34],
+      [14.24, 35.8],
+      [20.22, 35.8],
+      [20.22, 36.58],
+      [20.86, 36.58],
+      [20.86, 40.3],
+      [1.0, 40.3],
+      [1.0, 35.53],
+      [10.56, 35.53],
+      [10.56, 35.83],
+      [12.31, 35.83],
+      [12.31, 35.64],
+      [11.26, 35.64],
+      [11.26, 5.33],
+      [12.19, 5.33],
+      [12.19, 5.12],
+      [1.0, 5.12],
+      [1.0, 0.35]
+    ],
+    "source": "Lobby and both stair halls, read from the wall and facade lines. x is the lane beside M01; the lobby is wider between the columns. The north-east side is open towards the main building and is cut off by hand."
+  },
+  "corridor_nodes": {
+    "c0_2": {
+      "at": [17.0, 25.5],
+      "reason": "Lobby point level with the gap between two columns (y = 24.6 to 28.1), on the way from the stairs and M01 to the main exit."
+    }
+  },
+  "exits": {
+    "EXIT_MAIN": {
+      "box": [25.9, 17.8, 29.2, 22.8],
+      "width_m": 2.4,
+      "source": "Box covers the 3.0 m revolving door and the side door (1.4 m leaf). The width is the value already used by the app. Not measured"
+    },
+    "EXIT_SOUTH": {
+      "box": [9.5, -1.2, 12.3, 0.3],
+      "width_m": 1.5,
+      "source": "Box lies outside the two middle panels of the sliding door. The width is the value already used by the app. Not measured"
+    }
+  },
+  "passages": {
+    "north": {
+      "width_m": 1.93,
+      "source": "Gap between the wall ends at y = 35.7 (x = 12.31 to 14.24)"
+    },
+    "south": {
+      "width_m": 2.0,
+      "source": "Gap between the İÇ DUVAR wall ends at y = 5.2 (x = 12.19 to 14.19)"
+    }
+  },
+  "stair_access": {
+    "north": {
+      "width_m": 2.4,
+      "source": "Value already used by the app. Not measured"
+    },
+    "south": {
+      "width_m": 2.2,
+      "source": "Value already used by the app. Not measured"
+    }
+  }
+}
