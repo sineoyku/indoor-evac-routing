@@ -12,7 +12,7 @@ Outputs:
 The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
 
 Usage:
-    python graph-builder/build_from_drawing.py 2 3 4
+    python graph-builder/build_from_drawing.py 1 2 3 4
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from capacities import add_capacities, load_graph, save_graph  # noqa: E402
 CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
-SUPPORTED_FLOORS = (2, 3, 4)
+SUPPORTED_FLOORS = (1, 2, 3, 4)
 SEAT_AREA_M2 = (1.0, 3.0)     # plausible floor area per seat
 DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
 
