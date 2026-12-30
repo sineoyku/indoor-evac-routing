@@ -1,0 +1,23 @@
+{
+  "skip_rooms": {},
+  "passages": {
+    "north": {
+      "width_m": 1.8,
+      "source": "Gap between the İÇ DUVAR wall ends at y = 35.7 (x = 12.29 to 14.09)"
+    },
+    "south": {
+      "width_m": 1.8,
+      "source": "Gap between the İÇ DUVAR wall ends at y = 5.2 (x = 12.29 to 14.09)"
+    }
+  },
+  "stair_access": {
+    "north": {
+      "width_m": 2.4,
+      "source": "Value already used by the app. Not measured"
+    },
+    "south": {
+      "width_m": 2.2,
+      "source": "Value already used by the app. Not measured"
+    }
+  }
+}
