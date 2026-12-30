@@ -396,7 +396,17 @@ def test_4_knn_trend_2026_vs_2027_alpha_and_hybrid() -> None:
     for rid in ("M101", "M102", "M103", "M104", "M105"):
         assert occ_2026_a100["rooms"][rid]["count"] > occ_2026_a70["rooms"][rid]["count"]
 
-    # Hybrid mode: 4 live BLE students in M103 -> M103 uses live_ble (4), other rooms use knn_ml_fallback
+    # Hybrid mode: each room uses the larger of its live count and its estimate.
+    # 4 students in M103 are fewer than its estimate, so the estimate stays.
+    # M101 has one live student more than its estimate, so the live count is used.
+    m103_estimate = occ_2026_a70["rooms"]["M103"]["count"]
+    m101_live = occ_2026_a70["rooms"]["M101"]["count"] + 1
+    assert m103_estimate > 4
+    for i in range(m101_live):
+        client.post(
+            "/api/v1/presence",
+            json={"user_id": f"m101_{i}", "room_id": "M101", "source": "on-device-ble"},
+        )
     for i in range(4):
         client.post(
             "/api/v1/presence",
@@ -413,8 +423,11 @@ def test_4_knn_trend_2026_vs_2027_alpha_and_hybrid() -> None:
             "mode": "hybrid",
         },
     ).json()
-    assert hybrid["rooms"]["M103"]["count"] == 4
-    assert hybrid["rooms"]["M103"]["source"] == "live_ble"
+    assert hybrid["rooms"]["M103"]["count"] == m103_estimate
+    assert hybrid["rooms"]["M103"]["live_count"] == 4
+    assert hybrid["rooms"]["M103"]["source"] == "knn_ml_fallback"
+    assert hybrid["rooms"]["M101"]["count"] == m101_live
+    assert hybrid["rooms"]["M101"]["source"] == "live_ble"
     assert hybrid["rooms"]["M102"]["source"] == "knn_ml_fallback"
     assert hybrid["rooms"]["M102"]["count"] == occ_2026_a70["rooms"]["M102"]["count"]
 

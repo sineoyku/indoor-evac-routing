@@ -6,6 +6,8 @@ Combines real-time user presence counts from `PresenceStore` with offline
     rawYear = min(cap, max(0, round(raw * (1 + annual_growth_rate)^(year - base_year))))
     count   = min(cap, max(0, round(rawYear * alpha)))
 
+In hybrid mode each room uses the larger of its live count and its prediction.
+
 During an earthquake (`freeze()`), the current occupancy table is frozen so that
 ongoing evacuee movement out of rooms does not destabilize the active plan.
 """
@@ -218,7 +220,9 @@ class OccupancyEngine:
                 count = knn["count"]
                 source = "knn_ml_fallback" if knn["in_bundle"] else "empty"
             else:  # hybrid
-                if live_n > 0:
+                # Not everyone has the app open, so a few live users must not
+                # replace a larger estimate
+                if live_n > 0 and live_n >= knn["count"]:
                     count = live_n
                     source = "live_ble"
                 else:
