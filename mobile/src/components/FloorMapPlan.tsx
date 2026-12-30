@@ -22,6 +22,25 @@ const VIEW_HEIGHT = 445;
 const PAD_X = 14;
 const PAD_TOP = 20;
 const PAD_BOTTOM = 12;
+// Exits are drawn at least this large, so their label stays readable
+const MIN_EXIT_WIDTH = 48;
+const MIN_EXIT_HEIGHT = 26;
+
+/** Where the line from outside the box towards its center meets the box edge. */
+function pointOnBoxEdge(
+  from: { x: number; y: number },
+  box: { centerX: number; centerY: number; width: number; height: number }
+): { x: number; y: number } {
+  const dx = from.x - box.centerX;
+  const dy = from.y - box.centerY;
+  const reach = Math.max(
+    Math.abs(dx) / (box.width / 2),
+    Math.abs(dy) / (box.height / 2)
+  );
+  return reach <= 1
+    ? from
+    : { x: box.centerX + dx / reach, y: box.centerY + dy / reach };
+}
 
 function getShortDisplayLines(node: NetworkXNode): string[] {
   if (node.type === 'stair') {
@@ -262,10 +281,25 @@ export function FloorPlanMap({
 
   const boxedNodeVisuals = boxedNodes.map((node) => {
     const [x1, y1, x2, y2] = node.box!;
-    const left = toSvgX(x1);
-    const top = toSvgY(y2);
-    const width = (x2 - x1) * scaleX;
-    const height = (y2 - y1) * scaleY;
+    let left = toSvgX(x1);
+    let top = toSvgY(y2);
+    let width = (x2 - x1) * scaleX;
+    let height = (y2 - y1) * scaleY;
+    if (node.type === 'exit') {
+      const grownWidth = Math.max(width, MIN_EXIT_WIDTH);
+      const grownHeight = Math.max(height, MIN_EXIT_HEIGHT);
+      // Grow around the center, but stay inside the building frame
+      left = Math.min(
+        left - (grownWidth - width) / 2,
+        toSvgX(bounds.maxX) - grownWidth - 2
+      );
+      top = Math.min(
+        top - (grownHeight - height) / 2,
+        toSvgY(bounds.minY) - grownHeight - 2
+      );
+      width = grownWidth;
+      height = grownHeight;
+    }
     const centerX = left + width / 2;
     const centerY = top + height / 2;
 
@@ -485,6 +519,18 @@ export function FloorPlanMap({
             edge.state;
           const isOnRoute = routeEdgeSet.has(`${edge.source}->${edge.target}`);
 
+          let start = { x: toSvgX(src.x), y: toSvgY(src.y) };
+          let end = { x: toSvgX(tgt.x), y: toSvgY(tgt.y) };
+          const exitBox = boxedNodeVisuals.find(
+            ({ node }) =>
+              node.type === 'exit' && (node.id === src.id || node.id === tgt.id)
+          );
+          if (exitBox?.node.id === src.id) {
+            start = pointOnBoxEdge(end, exitBox);
+          } else if (exitBox) {
+            end = pointOnBoxEdge(start, exitBox);
+          }
+
           let strokeColor = '#CBD5E1';
           let strokeWidth = 2.0;
           let dashArray: string | undefined;
@@ -511,10 +557,10 @@ export function FloorPlanMap({
           return (
             <Line
               key={idx}
-              x1={toSvgX(src.x)}
-              y1={toSvgY(src.y)}
-              x2={toSvgX(tgt.x)}
-              y2={toSvgY(tgt.y)}
+              x1={start.x}
+              y1={start.y}
+              x2={end.x}
+              y2={end.y}
               stroke={strokeColor}
               strokeWidth={strokeWidth}
               strokeLinecap="round"
