@@ -302,6 +302,8 @@ export default function App() {
   const [offlineRoutingMethod, setOfflineRoutingMethod] =
     useState<OfflineRoutingMethod>('ccrp');
   const [isShakingPhase, setIsShakingPhase] = useState<boolean>(false);
+  // While fingers move the floor map, the pages around it must not scroll
+  const [isMapMoving, setIsMapMoving] = useState<boolean>(false);
   const [currentRoomId, setCurrentRoomId] = useState<string>('M01');
   const [isManualLocationOverride, setIsManualLocationOverride] =
     useState<boolean>(false);
@@ -1868,6 +1870,7 @@ export default function App() {
             ref={pagerRef}
             horizontal
             pagingEnabled
+            scrollEnabled={!isMapMoving}
             keyboardDismissMode="on-drag"
             showsHorizontalScrollIndicator={false}
             onLayout={handlePagerLayout}
@@ -1897,6 +1900,8 @@ export default function App() {
               demoTime={demoTime}
               onChangeDemoTime={setDemoTime}
               demoLiveSummaryText={demoLiveSummaryText}
+              isMapMoving={isMapMoving}
+              onMoveMap={setIsMapMoving}
             />
 
             <ReportScreen

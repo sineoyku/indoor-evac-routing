@@ -14,7 +14,8 @@ Usage:
     python graph-builder/compare_graphs.py                # what would change in the app
     python graph-builder/build_from_drawing.py --apply    # also replace the app's graph
 
---apply writes `data/m_block_graph.json` and its mobile copy. Routes change, so
+--apply writes `data/m_block_graph.json`, its mobile copy and the shapes the app draws
+(`mobile/src/data/floorShapes.json`). If the graph changed, routes change too, so
 regenerate the golden file afterwards: python3 -m backend.generate_golden
 """
 from __future__ import annotations
@@ -36,6 +37,7 @@ from capacities import add_capacities, save_graph  # noqa: E402
 
 APP_GRAPHS = (REPO_ROOT / "data" / "m_block_graph.json",
               REPO_ROOT / "mobile" / "src" / "data" / "mBlockGraph.json")
+APP_SHAPES = REPO_ROOT / "mobile" / "src" / "data" / "floorShapes.json"
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
 FLOORS = (0, 1, 2, 3, 4, 5)
@@ -223,6 +225,16 @@ def floor_geojson(floor: int, drawing: dict, overrides: dict, G: nx.DiGraph) -> 
             "coordinate_frame": "local metres, x east, y north", "features": features}
 
 
+def app_shapes(shapes: dict[int, dict]) -> dict:
+    """Outlines the app draws: every polygon of each floor, without the GeoJSON wrapping."""
+    def outline(feature):
+        node = {k: v for k, v in feature["properties"].items() if k in ("kind", "id")}
+        return {**node, "ring": feature["geometry"]["coordinates"][0]}
+
+    return {str(floor): [outline(f) for f in data["features"] if f["geometry"]["type"] == "Polygon"]
+            for floor, data in shapes.items()}
+
+
 def build() -> tuple[nx.DiGraph, dict[int, dict]]:
     G, shapes = build_m_block_graph(), {}
     for floor in FLOORS:
@@ -261,6 +273,9 @@ def main() -> None:
         for path in APP_GRAPHS:
             save_graph(G, path)
             print(f"wrote {path}")
+        APP_SHAPES.write_text(json.dumps(app_shapes(shapes), separators=(",", ":")) + "\n",
+                              encoding="utf-8")
+        print(f"wrote {APP_SHAPES}")
 
 
 if __name__ == "__main__":

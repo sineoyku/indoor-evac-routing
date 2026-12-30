@@ -1,13 +1,25 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, {
+import {
   Circle,
   G,
   Line,
+  Path,
   Rect,
   Text as SvgText,
 } from 'react-native-svg';
+import floorShapes from '../data/floorShapes.json';
 import { EdgeState, NetworkXGraph, NetworkXNode } from '../types/evacuation';
+import { ZoomableSvg } from './ZoomableSvg';
+
+/** Outline of a room, corridor, stair, lift or exit, in metres like the graph */
+interface FloorShape {
+  kind: string;
+  id?: string;
+  ring: number[][];
+}
+
+const FLOOR_SHAPES = floorShapes as Record<string, FloorShape[]>;
 
 interface FloorPlanMapProps {
   graph: NetworkXGraph;
@@ -15,16 +27,38 @@ interface FloorPlanMapProps {
   currentNodeId: string;
   routeNodeIds: string[];
   edgeOverrides: Record<string, EdgeState>;
+  onMoveMap?: (moving: boolean) => void;
 }
 
 const VIEW_WIDTH = 340;
 const VIEW_HEIGHT = 445;
+const DRAWING = { width: VIEW_WIDTH, height: VIEW_HEIGHT };
 const PAD_X = 14;
 const PAD_TOP = 20;
 const PAD_BOTTOM = 12;
 // Exits are drawn at least this large, so their label stays readable
 const MIN_EXIT_WIDTH = 48;
 const MIN_EXIT_HEIGHT = 26;
+
+function extentOf(points: number[][]) {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
+}
+
+// One scale for every floor and both directions, so shapes keep their proportions
+const BUILDING = extentOf(
+  Object.values(FLOOR_SHAPES).flatMap(shapes => shapes.flatMap(s => s.ring))
+);
+const SCALE = Math.min(
+  (VIEW_WIDTH - PAD_X * 2) / (BUILDING.maxX - BUILDING.minX),
+  (VIEW_HEIGHT - PAD_TOP - PAD_BOTTOM) / (BUILDING.maxY - BUILDING.minY)
+);
 
 /** Where the line from outside the box towards its center meets the box edge. */
 function pointOnBoxEdge(
@@ -79,6 +113,7 @@ export function FloorPlanMap({
   currentNodeId,
   routeNodeIds,
   edgeOverrides,
+  onMoveMap,
 }: FloorPlanMapProps) {
   const nodeMap = useMemo(() => {
     const map = new Map<string, NetworkXNode>();
@@ -88,48 +123,33 @@ export function FloorPlanMap({
     return map;
   }, [graph]);
 
-  // Compute consistent world coordinate bounds across the entire building
-  const bounds = useMemo(() => {
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
+  const shapes = useMemo(
+    () => FLOOR_SHAPES[String(activeFloor)] ?? [],
+    [activeFloor]
+  );
 
-    graph.nodes.forEach((n) => {
-      if (n.box && n.box.length === 4) {
-        minX = Math.min(minX, n.box[0]);
-        maxX = Math.max(maxX, n.box[2]);
-        minY = Math.min(minY, n.box[1]);
-        maxY = Math.max(maxY, n.box[3]);
-      } else {
-        minX = Math.min(minX, n.x);
-        maxX = Math.max(maxX, n.x);
-        minY = Math.min(minY, n.y);
-        maxY = Math.max(maxY, n.y);
-      }
-    });
+  // x runs west to east, y south to north. Each floor is centered across the
+  // map, because only the ground floor reaches out to the main entrance.
+  const centerWorldX = useMemo(() => {
+    const extent = shapes.length
+      ? extentOf(shapes.flatMap((s) => s.ring))
+      : BUILDING;
+    return (extent.minX + extent.maxX) / 2;
+  }, [shapes]);
 
-    if (!Number.isFinite(minX)) {
-      return { minX: 0, maxX: 21, minY: 0, maxY: 44 };
-    }
-    return {
-      minX: Math.floor(Math.min(0, minX)),
-      maxX: Math.ceil(Math.max(21, maxX)),
-      minY: Math.floor(Math.min(0, minY)),
-      maxY: Math.ceil(Math.max(44, maxY)),
-    };
-  }, [graph]);
+  const toSvgX = (worldX: number) =>
+    VIEW_WIDTH / 2 + (worldX - centerWorldX) * SCALE;
+  const toSvgY = (worldY: number) =>
+    PAD_TOP + (BUILDING.maxY - worldY) * SCALE;
+  const toPath = (ring: number[][]) =>
+    `M${ring
+      .map(([x, y]) => `${toSvgX(x).toFixed(1)},${toSvgY(y).toFixed(1)}`)
+      .join('L')}Z`;
 
-  // Standard portrait projection:
-  // worldX (0..30 m, West -> East) maps left -> right (SVG X)
-  // worldY (-2..44 m, South -> North) maps bottom -> top (SVG Y)
-  const worldSpanX = Math.max(1, bounds.maxX - bounds.minX);
-  const worldSpanY = Math.max(1, bounds.maxY - bounds.minY);
-  const scaleX = (VIEW_WIDTH - PAD_X * 2) / worldSpanX;
-  const scaleY = (VIEW_HEIGHT - PAD_TOP - PAD_BOTTOM) / worldSpanY;
-
-  const toSvgX = (worldX: number) => PAD_X + (worldX - bounds.minX) * scaleX;
-  const toSvgY = (worldY: number) => PAD_TOP + (bounds.maxY - worldY) * scaleY;
+  const ringByNodeId = useMemo(
+    () => new Map(shapes.map((s) => [s.id, s.ring])),
+    [shapes]
+  );
 
   const routeNodeSet = useMemo(() => new Set(routeNodeIds), [routeNodeIds]);
 
@@ -165,30 +185,6 @@ export function FloorPlanMap({
     () => floorNodes.filter((n) => n.type === 'door'),
     [floorNodes]
   );
-
-  const corridorNodes = useMemo(
-    () => floorNodes.filter((n) => n.type === 'corridor'),
-    [floorNodes]
-  );
-
-  // Derive main corridor spine rectangle dynamically from corridor nodes on this floor
-  const corridorBand = useMemo(() => {
-    if (corridorNodes.length === 0) {
-      return null;
-    }
-    // Median, because the ground-floor lobby node sits east of the corridor line
-    const xs = corridorNodes.map((c) => c.x).sort((a, b) => a - b);
-    const ys = corridorNodes.map((c) => c.y);
-    const midX = xs[Math.floor(xs.length / 2)];
-    const minY = Math.min(...ys) - 1.5;
-    const maxY = Math.max(...ys) + 1.5;
-    return {
-      x1: midX - 1.75,
-      x2: midX + 1.75,
-      y1: Math.max(bounds.minY + 0.5, minY),
-      y2: Math.min(bounds.maxY - 0.5, maxY),
-    };
-  }, [corridorNodes, bounds]);
 
   // Deduplicated same-floor edges
   const floorEdges = useMemo(() => {
@@ -283,19 +279,19 @@ export function FloorPlanMap({
     const [x1, y1, x2, y2] = node.box!;
     let left = toSvgX(x1);
     let top = toSvgY(y2);
-    let width = (x2 - x1) * scaleX;
-    let height = (y2 - y1) * scaleY;
+    let width = (x2 - x1) * SCALE;
+    let height = (y2 - y1) * SCALE;
     if (node.type === 'exit') {
       const grownWidth = Math.max(width, MIN_EXIT_WIDTH);
       const grownHeight = Math.max(height, MIN_EXIT_HEIGHT);
-      // Grow around the center, but stay inside the building frame
+      // Grow around the center, but stay inside the drawing
       left = Math.min(
         left - (grownWidth - width) / 2,
-        toSvgX(bounds.maxX) - grownWidth - 2
+        VIEW_WIDTH - PAD_X - grownWidth
       );
       top = Math.min(
         top - (grownHeight - height) / 2,
-        toSvgY(bounds.minY) - grownHeight - 2
+        VIEW_HEIGHT - PAD_BOTTOM - grownHeight
       );
       width = grownWidth;
       height = grownHeight;
@@ -395,7 +391,7 @@ export function FloorPlanMap({
     };
   });
 
-  const userMarkerPosition = useMemo(() => {
+  const getUserMarkerPosition = () => {
     if (!showUserMarker || !activeNode) {
       return null;
     }
@@ -411,65 +407,55 @@ export function FloorPlanMap({
       cx: toSvgX(activeNode.x),
       cy: toSvgY(activeNode.y),
     };
-  }, [activeNode, showUserMarker, bounds, scaleX, scaleY]);
+  };
+  const userMarkerPosition = getUserMarkerPosition();
 
   return (
     <View style={styles.container}>
-      <Svg
-        width="100%"
+      {/* A new floor starts with the full map */}
+      <ZoomableSvg
+        key={activeFloor}
+        drawing={DRAWING}
         height={400}
-        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}>
-        {/* LAYER 1: Building shell, corridor band, Ground Atrium background, and boxed node shapes (no text) */}
-        <Rect
-          x={toSvgX(bounds.minX)}
-          y={toSvgY(bounds.maxY)}
-          width={worldSpanX * scaleX}
-          height={worldSpanY * scaleY}
-          rx={8}
-          fill="#F8FAFC"
-          stroke="#CBD5E1"
-          strokeWidth={1.6}
-        />
-
-        {corridorBand && (
-          <Rect
-            x={toSvgX(corridorBand.x1)}
-            y={toSvgY(corridorBand.y2)}
-            width={(corridorBand.x2 - corridorBand.x1) * scaleX}
-            height={(corridorBand.y2 - corridorBand.y1) * scaleY}
-            rx={4}
-            fill="#EEF2F6"
-          />
-        )}
-
-        {activeFloor === 0 && (
-          <Rect
-            x={toSvgX(11.3)}
-            y={toSvgY(32.9)}
-            width={14.6 * scaleX}
-            height={24.3 * scaleY}
-            rx={4}
-            fill="#F1F5F9"
-            stroke="#E2E8F0"
-            strokeWidth={1}
-            strokeDasharray="4,3"
-          />
-        )}
+        onMoveMap={onMoveMap}>
+        {/* LAYER 1: Corridor and lobby, then rooms, stairs, lift and exits (no text) */}
+        {shapes
+          .filter((shape) => shape.kind === 'corridor')
+          .map((shape, idx) => (
+            <Path
+              key={`corridor-${idx}`}
+              d={toPath(shape.ring)}
+              fill="#E8EDF3"
+              stroke="#CBD5E1"
+              strokeWidth={1.2}
+              strokeLinejoin="round"
+            />
+          ))}
 
         {boxedNodeVisuals.map(
           ({ node, left, top, width, height, fill, stroke, strokeWidth }) => (
             <G key={`box-${node.id}`}>
-              <Rect
-                x={left}
-                y={top}
-                width={width}
-                height={height}
-                rx={4}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={strokeWidth}
-                strokeDasharray={node.type === 'elevator' ? '3,3' : undefined}
-              />
+              {node.type === 'room' && ringByNodeId.has(node.id) ? (
+                <Path
+                  d={toPath(ringByNodeId.get(node.id)!)}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={strokeWidth}
+                  strokeLinejoin="round"
+                />
+              ) : (
+                <Rect
+                  x={left}
+                  y={top}
+                  width={width}
+                  height={height}
+                  rx={4}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={node.type === 'elevator' ? '3,3' : undefined}
+                />
+              )}
 
               {node.type === 'stair' &&
                 [0.24, 0.42, 0.58, 0.76].map((ratio, idx) => (
@@ -689,7 +675,7 @@ export function FloorPlanMap({
             />
           </G>
         )}
-      </Svg>
+      </ZoomableSvg>
     </View>
   );
 }

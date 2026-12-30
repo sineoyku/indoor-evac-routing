@@ -88,7 +88,7 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
   ```bash
   pytest backend/test_backend.py -v
   ```
-- Build & validate the 6-floor M Block graph (`--apply` also replaces the graph used by the app):
+- Build & validate the 6-floor M Block graph (`--apply` also replaces the graph and the floor shapes used by the app):
   ```bash
   python graph-builder/build_from_drawing.py
   ```

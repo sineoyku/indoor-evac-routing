@@ -44,6 +44,14 @@ def test_app_uses_the_graph_built_from_the_drawing(built, tmp_path):
         assert path.read_bytes() == fresh.read_bytes(), path
 
 
+def test_app_draws_the_shapes_from_the_drawing(built):
+    _, G, shapes = built
+    app = json.loads(bfd.APP_SHAPES.read_text(encoding="utf-8"))
+    assert app == json.loads(json.dumps(bfd.app_shapes(shapes)))
+    drawn = {s["id"] for floor in app.values() for s in floor if "id" in s}
+    assert drawn == {n for n, d in G.nodes(data=True) if d["type"] not in ("corridor", "door")}
+
+
 def test_both_directions_of_a_passage_match(built):
     _, G, _ = built
     for u, v, e in G.edges(data=True):

@@ -46,6 +46,8 @@ interface RouteScreenProps {
   demoTime: DemoTimeConfig;
   onChangeDemoTime: (next: DemoTimeConfig) => void;
   demoLiveSummaryText: string;
+  isMapMoving: boolean;
+  onMoveMap: (moving: boolean) => void;
 }
 
 export function RouteScreen({
@@ -71,6 +73,8 @@ export function RouteScreen({
   demoTime,
   onChangeDemoTime,
   demoLiveSummaryText,
+  isMapMoving,
+  onMoveMap,
 }: RouteScreenProps) {
   const { width: screenWidth } = useWindowDimensions();
   const resolvedWidth = pageWidth ?? screenWidth;
@@ -130,6 +134,7 @@ export function RouteScreen({
     <ScrollView
       style={[styles.page, { width: resolvedWidth }]}
       contentContainerStyle={styles.pageContent}
+      scrollEnabled={!isMapMoving}
       showsVerticalScrollIndicator={false}>
       {/* Admin / Developer Mode — Demo Date/Time Forecast Selector */}
       {!isStudentMode ? (
@@ -422,6 +427,7 @@ export function RouteScreen({
               currentNodeId={currentRoomId}
               routeNodeIds={routeResult.nodeIds}
               edgeOverrides={edgeOverrides}
+              onMoveMap={onMoveMap}
             />
 
             <View style={styles.legendBar}>
