@@ -102,8 +102,8 @@ export function FloorPlanMap({
   }, [graph]);
 
   // Standard portrait projection:
-  // worldX (0..21 m, West -> East) maps left -> right (SVG X)
-  // worldY (0..44 m, South -> North) maps bottom -> top (SVG Y)
+  // worldX (0..30 m, West -> East) maps left -> right (SVG X)
+  // worldY (-2..44 m, South -> North) maps bottom -> top (SVG Y)
   const worldSpanX = Math.max(1, bounds.maxX - bounds.minX);
   const worldSpanY = Math.max(1, bounds.maxY - bounds.minY);
   const scaleX = (VIEW_WIDTH - PAD_X * 2) / worldSpanX;
@@ -157,14 +157,15 @@ export function FloorPlanMap({
     if (corridorNodes.length === 0) {
       return null;
     }
-    const xs = corridorNodes.map((c) => c.x);
+    // Median, because the ground-floor lobby node sits east of the corridor line
+    const xs = corridorNodes.map((c) => c.x).sort((a, b) => a - b);
     const ys = corridorNodes.map((c) => c.y);
-    const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const midX = xs[Math.floor(xs.length / 2)];
     const minY = Math.min(...ys) - 1.5;
     const maxY = Math.max(...ys) + 1.5;
     return {
-      x1: avgX - 1.75,
-      x2: avgX + 1.75,
+      x1: midX - 1.75,
+      x2: midX + 1.75,
       y1: Math.max(bounds.minY + 0.5, minY),
       y2: Math.min(bounds.maxY - 0.5, maxY),
     };
@@ -409,10 +410,10 @@ export function FloorPlanMap({
 
         {activeFloor === 0 && (
           <Rect
-            x={toSvgX(12.2)}
-            y={toSvgY(35.5)}
-            width={8.3 * scaleX}
-            height={28.5 * scaleY}
+            x={toSvgX(11.3)}
+            y={toSvgY(32.9)}
+            width={14.6 * scaleX}
+            height={24.3 * scaleY}
             rx={4}
             fill="#F1F5F9"
             stroke="#E2E8F0"
@@ -550,8 +551,8 @@ export function FloorPlanMap({
 
         {activeFloor === 0 && (
           <SvgText
-            x={toSvgX(16.35)}
-            y={toSvgY(30.8)}
+            x={toSvgX(19.5)}
+            y={toSvgY(30.5)}
             fontSize={8.5}
             fontWeight="700"
             fill="#94A3B8"

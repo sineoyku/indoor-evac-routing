@@ -1,7 +1,10 @@
-"""Build the full 6-floor (Ground + Floors 1..5) M Block navigation graph.
+"""Base layout of the 6-floor (Ground + Floors 1..5) M Block navigation graph.
 
-Constructs a fully connected, directed NetworkX DiGraph (`data/m_block_graph.json`)
-grounded in the real IEU M Block architectural floor plans (approx. 21m width x
+Defines the node IDs, connections and room capacities. The coordinates here are
+approximate: `build_from_drawing.py` replaces them with the drawing and writes the
+graph used by the app. This file writes nothing.
+
+Constructs a fully connected, directed NetworkX DiGraph grounded in the real IEU M Block architectural floor plans (approx. 21m width x
 44m length, 4.00m floor-to-floor height -> 10.3m stair walking length, central
 North-South corridor at x=10.5m, North staircase + elevator, South staircase) and
 the exact 35 classroom IDs and capacities from `offline_occupancy_bundle.json`.
@@ -15,9 +18,6 @@ Special features:
     floor geometry.
   - Passes through `graph-builder/capacities.py` (`add_capacities`, `save_graph`)
     to populate `width`, `flow_capacity`, `travel_time_s`, and `state="normal"`.
-
-Usage:
-    python graph-builder/build_m_block_graph.py
 """
 
 from __future__ import annotations
@@ -35,10 +35,9 @@ REPO_ROOT = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from capacities import add_capacities, save_graph  # noqa: E402
+from capacities import add_capacities  # noqa: E402
 
 BUNDLE_PATH = REPO_ROOT / "backend" / "data" / "offline_occupancy_bundle.json"
-OUTPUT_PATH = REPO_ROOT / "data" / "m_block_graph.json"
 
 # Fallback room capacities (identical to backend/data/offline_occupancy_bundle.json)
 DEFAULT_ROOM_CAPACITIES: Dict[str, int] = {
@@ -484,7 +483,7 @@ def build_m_block_graph() -> nx.DiGraph:
     return G
 
 
-def validate_m_block_graph(graph_path: Path = OUTPUT_PATH) -> None:
+def validate_m_block_graph(graph_path: Path) -> None:
     """Verify structural integrity, 100% reachability, and 6-floor CCRP execution."""
     import time
 
@@ -560,21 +559,5 @@ def validate_m_block_graph(graph_path: Path = OUTPUT_PATH) -> None:
         print(f"  {sample} -> {paths[sample][-1]} ({len(paths[sample]) - 1} hops): {' -> '.join(paths[sample])}")
 
 
-def main() -> None:
-    G = build_m_block_graph()
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    save_graph(G, OUTPUT_PATH)
-
-    rooms = [n for n, d in G.nodes(data=True) if d.get("type") == "room"]
-    exits = [n for n, d in G.nodes(data=True) if d.get("type") == "exit"]
-    total_cap = sum(int(G.nodes[r].get("capacity", 0)) for r in rooms)
-
-    print(
-        f"Wrote {OUTPUT_PATH} | nodes={G.number_of_nodes()} edges={G.number_of_edges()} "
-        f"rooms={len(rooms)} total_cap={total_cap} exits={sorted(exits)}"
-    )
-    validate_m_block_graph(OUTPUT_PATH)
-
-
 if __name__ == "__main__":
-    main()
+    raise SystemExit("Base layout only. Run: python graph-builder/build_from_drawing.py")

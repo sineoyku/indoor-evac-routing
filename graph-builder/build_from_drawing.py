@@ -1,18 +1,21 @@
-"""Build a graph for review from the drawing, floor by floor.
+"""Build the M Block graph from the architectural drawing.
 
 Step 2 of the drawing pipeline. Reads `extracted/floor_N.json` (geometry) and
-`overrides/floor_N.json` (facts entered by hand) and replaces only those floors in
-the current app graph. Node IDs and connections stay the same; positions, lengths
-and widths come from the drawing. Room capacities stay the app's own.
+`overrides/floor_N.json` (facts entered by hand). Node IDs, connections and room
+capacities come from the base layout in `build_m_block_graph.py`; positions, lengths
+and widths come from the drawing.
 
 Outputs:
     data/floors/floor_N.geojson                     map shapes for one floor
     graph-builder/candidate/m_block_graph.json      full graph for review
 
-The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
-
 Usage:
-    python graph-builder/build_from_drawing.py 0 1 2 3 4 5
+    python graph-builder/build_from_drawing.py            # candidate only
+    python graph-builder/compare_graphs.py                # what would change in the app
+    python graph-builder/build_from_drawing.py --apply    # also replace the app's graph
+
+--apply writes `data/m_block_graph.json` and its mobile copy. Routes change, so
+regenerate the golden file afterwards: python3 -m backend.generate_golden
 """
 from __future__ import annotations
 
@@ -28,12 +31,14 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from capacities import add_capacities, load_graph, save_graph  # noqa: E402
+from build_m_block_graph import build_m_block_graph, validate_m_block_graph  # noqa: E402
+from capacities import add_capacities, save_graph  # noqa: E402
 
-CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
+APP_GRAPHS = (REPO_ROOT / "data" / "m_block_graph.json",
+              REPO_ROOT / "mobile" / "src" / "data" / "mBlockGraph.json")
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
-SUPPORTED_FLOORS = (0, 1, 2, 3, 4, 5)
+FLOORS = (0, 1, 2, 3, 4, 5)
 SEAT_AREA_M2 = (0.9, 3.0)     # plausible floor area per seat (floor 5 is drawn at 1.0)
 MIN_STAIR_M = 3.0             # a two-flight staircase is larger than this both ways
 DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
@@ -218,11 +223,9 @@ def floor_geojson(floor: int, drawing: dict, overrides: dict, G: nx.DiGraph) -> 
             "coordinate_frame": "local metres, x east, y north", "features": features}
 
 
-def build(floors) -> tuple[nx.DiGraph, dict[int, dict]]:
-    G, shapes = load_graph(CURRENT_GRAPH), {}
-    for floor in floors:
-        if floor not in SUPPORTED_FLOORS:
-            raise ValueError(f"floor {floor} is not ready yet; supported: {SUPPORTED_FLOORS}")
+def build() -> tuple[nx.DiGraph, dict[int, dict]]:
+    G, shapes = build_m_block_graph(), {}
+    for floor in FLOORS:
         drawing, overrides = read("extracted", floor), read("overrides", floor)
         replace_floor(G, floor, drawing, overrides)
         problems = check_floor(G, floor, drawing, overrides)
@@ -230,14 +233,20 @@ def build(floors) -> tuple[nx.DiGraph, dict[int, dict]]:
             raise ValueError(f"floor {floor}: " + "; ".join(problems))
         shapes[floor] = floor_geojson(floor, drawing, overrides, G)
     add_capacities(G)
-    G.graph["floors_from_drawing"] = sorted(floors)
+    G.graph["version"] = 4
+    G.graph["source_references"] = [
+        "IEU_M BLOK_KAT PLANLARI.dwg through graph-builder/extracted (positions, lengths, widths)",
+        "graph-builder/overrides (lobby, exits, narrow passages, stair access)",
+        "backend/data/offline_occupancy_bundle.json (35 rooms, total cap 1915)",
+    ]
     return G, shapes
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("floors", type=int, nargs="+")
-    G, shapes = build(ap.parse_args().floors)
+    ap.add_argument("--apply", action="store_true", help="also replace the app's graph")
+    args = ap.parse_args()
+    G, shapes = build()
     CANDIDATE_GRAPH.parent.mkdir(exist_ok=True)
     save_graph(G, CANDIDATE_GRAPH)
     print(f"wrote {CANDIDATE_GRAPH}")
@@ -247,8 +256,11 @@ def main() -> None:
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"wrote {out} ({len(data['features'])} shapes)")
 
-    from build_m_block_graph import validate_m_block_graph
     validate_m_block_graph(CANDIDATE_GRAPH)
+    if args.apply:
+        for path in APP_GRAPHS:
+            save_graph(G, path)
+            print(f"wrote {path}")
 
 
 if __name__ == "__main__":

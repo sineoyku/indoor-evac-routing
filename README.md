@@ -10,10 +10,10 @@ The system combines **on-device BLE beacon localization (LDA)**, **2025–2030 T
 
 - **6-Floor Architectural Building Graph (`data/m_block_graph.json`):**
   - Ground + Floors 1–5, **35 classrooms** (`M01`, `M101–M105`, `M201–M206`, `M301–M306`, `M401–M406`, `M501–M511`), **6 floor corridors** (`c0_2`, `c1_3`, `c2_3`, `c3_3`, `KOR`, `c5_3`), **2 staircases** (`North` & `South`), **2 outdoor exits** (`East Main Exit`, `South Emergency Exit`), and emergency-disabled elevators (**146 nodes, 334 directed edges, 1,915 total capacity**).
-  - Grounded in M Block architectural plans, CENG DWG/KAPITAG door & stair measurements (`1.15 m` F0–F4 doors, `1.00 m` F5 doors, `10.3 m` stair flights, `4.00 m` floor height), and `graph-builder/capacities.py`.
+  - Positions, lengths and door widths come from the M Block architectural drawing (`1.15 m` F1–F4 doors, `0.99 m` M01 doors, `0.90 m` F5 doors, `4.00 m` floor height). Exit and stair widths and the `10.3 m` stair flights are assumptions that have not been measured on site.
 - **Capacity-Constrained Routing (Online & On-Device CCRP):**
   - Central Python engine (`routing/ccrp.py`, Lu, George & Shekhar, 2005) and a 1:1 pure TypeScript on-device port (`mobile/src/algorithms/offlineCcrp.ts`, `0.0000 s` max diff across all 35 rooms, ~25 ms).
-  - On peak 2026 occupancy (836 evacuees), CCRP clears M Block in **260 s** (`mean = 147.2 s`) vs **422 s** for capacity-blind shortest paths (**38% faster evacuation**).
+  - On peak 2026 occupancy (836 evacuees), CCRP clears M Block in **259 s** (`mean = 146.5 s`) vs **378 s** for capacity-blind shortest paths (**31% faster evacuation**).
   - **Zero-Mass Virtual Probes (`1e-5`):** Corridors and unoccupied rooms receive realistic, queue-aware CCRP routes and times without distorting building-wide totals.
   - **Reverse Dijkstra** is retained both as a Layer-2 fail-safe and as a live comparison toggle in the Admin panel.
 - **2025–2030 Trend-Adjusted KNN Occupancy Forecast:**
@@ -62,7 +62,7 @@ The system combines **on-device BLE beacon localization (LDA)**, **2025–2030 T
 | `mobile/` | React Native 0.88.1 cross-platform app (Android & iOS) | [`mobile/README.md`](mobile/README.md) |
 | `backend/` | Central FastAPI server, presence, quorum, freeze, cache, and pytest suite | [`backend/README.md`](backend/README.md) |
 | `routing/` | Core Python CCRP (`ccrp.py`) and Dijkstra baseline | [`routing/README.md`](routing/README.md) |
-| `graph-builder/` | `capacities.py` (flow/travel-time model) & `build_m_block_graph.py` (6-floor generator) | — |
+| `graph-builder/` | `capacities.py` (flow/travel-time model), `extract_dxf.py` (drawing to rooms and doors), `build_from_drawing.py` (6-floor generator) & `compare_graphs.py` (route changes) | — |
 | `data/` | Active 6-floor `m_block_graph.json` and `examples/` prototype floor | — |
 | `ml_models/` *(on `main` branch)* | 2019–2024 dataset preprocessing, 10-model comparison, and `offline_occupancy_bundle.json` generator | — |
 
@@ -88,9 +88,9 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
   ```bash
   pytest backend/test_backend.py -v
   ```
-- Regenerate & validate the 6-floor M Block graph:
+- Build & validate the 6-floor M Block graph (`--apply` also replaces the graph used by the app):
   ```bash
-  python graph-builder/build_m_block_graph.py
+  python graph-builder/build_from_drawing.py
   ```
 
 ### 3. Build & Install the Mobile App

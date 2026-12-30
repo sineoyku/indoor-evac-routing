@@ -11,7 +11,7 @@ sys.path.insert(0, str(REPO_ROOT / "graph-builder"))
 
 import build_from_drawing as bfd  # noqa: E402
 
-FLOORS = bfd.SUPPORTED_FLOORS
+FLOORS = bfd.FLOORS
 
 
 def centre_node(floor):
@@ -20,21 +20,28 @@ def centre_node(floor):
 
 @pytest.fixture(scope="module")
 def built():
-    G, shapes = bfd.build(FLOORS)
-    return bfd.load_graph(bfd.CURRENT_GRAPH), G, shapes
+    G, shapes = bfd.build()
+    return bfd.build_m_block_graph(), G, shapes
 
 
-def test_only_the_rebuilt_floors_change(built):
-    current, G, _ = built
-    assert list(G.nodes) == list(current.nodes)
-    assert list(G.edges) == list(current.edges)
-    for n, d in current.nodes(data=True):
-        if d["floor"] not in FLOORS:
-            assert G.nodes[n] == d
-    for u, v, e in current.edges(data=True):
-        floors = {current.nodes[u]["floor"], current.nodes[v]["floor"]}
-        if e["type"] == "stair" or not floors & set(FLOORS):
+def test_drawing_keeps_ids_connections_capacities_and_stair_flights(built):
+    base, G, _ = built
+    assert list(G.nodes) == list(base.nodes)
+    assert list(G.edges) == list(base.edges)
+    for n, d in base.nodes(data=True):
+        assert G.nodes[n].get("capacity") == d.get("capacity")
+    for u, v, e in base.edges(data=True):
+        if e["type"] == "stair":
             assert G.edges[u, v] == e
+
+
+def test_app_uses_the_graph_built_from_the_drawing(built, tmp_path):
+    """Fails after a change in extracted/ or overrides/ until --apply is run."""
+    _, G, _ = built
+    fresh = tmp_path / "graph.json"
+    bfd.save_graph(G, fresh)
+    for path in bfd.APP_GRAPHS:
+        assert path.read_bytes() == fresh.read_bytes(), path
 
 
 def test_both_directions_of_a_passage_match(built):
@@ -107,9 +114,9 @@ def test_check_floor_reports_a_collapsed_staircase(built):
 
 
 def test_exits_move_to_the_facade_but_keep_their_width(built):
-    current, G, _ = built
+    base, G, _ = built
     for exit_id, lobby in (("EXIT_MAIN", "c0_2"), ("EXIT_SOUTH", "c0_s")):
-        assert G.nodes[exit_id]["width"] == current.nodes[exit_id]["width"]
-        assert G.edges[lobby, exit_id]["width"] == current.edges[lobby, exit_id]["width"]
+        assert G.nodes[exit_id]["width"] == base.nodes[exit_id]["width"]
+        assert G.edges[lobby, exit_id]["width"] == base.edges[lobby, exit_id]["width"]
     assert G.nodes["EXIT_MAIN"]["x"] > 25
     assert G.nodes["EXIT_SOUTH"]["y"] < 0.5
