@@ -1,7 +1,11 @@
 {
-  "skip_rooms": {
-    "M417/1": "21-seat room in the north-east. Not in the app's 35 classrooms, and its use is not confirmed yet."
-  },
+  "skip_rooms": [
+    {
+      "label": "M417/1",
+      "at": [18.15, 37.9],
+      "reason": "21-seat room in the north-east. Not one of the app's 35 classrooms, left out on purpose."
+    }
+  ],
   "passages": {
     "north": {
       "width_m": 1.8,

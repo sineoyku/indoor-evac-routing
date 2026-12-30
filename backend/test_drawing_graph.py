@@ -71,3 +71,18 @@ def test_floor_map_file_is_current_and_uses_graph_ids(built, floor):
     assert len(ids) == len(set(ids))
     expected = {n for n, d in G.nodes(data=True) if d["floor"] == floor and d["type"] != "corridor"}
     assert set(ids) == expected
+
+
+def test_floor_3_keeps_the_real_m303(built):
+    """The drawing also labels a 21-seat room M303. It must not replace the classroom."""
+    _, G, _ = built
+    drawn = [r["seats_in_drawing"] for r in bfd.read("extracted", 3)["rooms"] if r["code"] == "M303"]
+    assert sorted(drawn) == [21, 90]
+    assert G.nodes["M303"]["y"] < 20
+
+
+def test_skipping_a_room_that_is_not_there_fails():
+    drawing = bfd.read("extracted", 3)
+    overrides = {"skip_rooms": [{"label": "M303", "at": [0.0, 0.0]}]}
+    with pytest.raises(ValueError, match="skip_rooms"):
+        bfd.used_rooms(drawing, overrides)

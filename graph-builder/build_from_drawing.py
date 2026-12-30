@@ -12,7 +12,7 @@ Outputs:
 The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
 
 Usage:
-    python graph-builder/build_from_drawing.py 2 4
+    python graph-builder/build_from_drawing.py 2 3 4
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from capacities import add_capacities, load_graph, save_graph  # noqa: E402
 CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
-SUPPORTED_FLOORS = (2, 4)
+SUPPORTED_FLOORS = (2, 3, 4)
 SEAT_AREA_M2 = (1.0, 3.0)     # plausible floor area per seat
 DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
 
@@ -73,7 +73,14 @@ def distance_to_ring(x, y, ring):
 
 
 def used_rooms(drawing, overrides):
-    return [r for r in drawing["rooms"] if r["code"] not in overrides["skip_rooms"]]
+    """Rooms that belong in the graph. Skips go by position, because codes can repeat."""
+    rooms = list(drawing["rooms"])
+    for skip in overrides["skip_rooms"]:
+        match = [r for r in rooms if r["code"] == skip["label"] and inside(*skip["at"], r["polygon"])]
+        if len(match) != 1:
+            raise ValueError(f"skip_rooms: no {skip['label']} at {skip['at']}")
+        rooms.remove(match[0])
+    return rooms
 
 
 def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> None:
@@ -135,14 +142,15 @@ def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> 
 def check_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> list[str]:
     """Return the problems found on one rebuilt floor (empty list = fine)."""
     problems = []
-    ring = {r["code"]: r["polygon"] for r in used_rooms(drawing, overrides)}
+    rooms = used_rooms(drawing, overrides)
+    ring = {r["code"]: r["polygon"] for r in rooms}
     corridor = drawing["corridor"]["polygon"]
     for n, d in G.nodes(data=True):
         if d["floor"] != floor:
             continue
         x, y = d["x"], d["y"]
         if d["type"] == "room":
-            area = next(r["area_m2"] for r in drawing["rooms"] if r["code"] == n)
+            area = next(r["area_m2"] for r in rooms if r["code"] == n)
             if not SEAT_AREA_M2[0] <= area / d["capacity"] <= SEAT_AREA_M2[1]:
                 problems.append(f"{n}: {area / d['capacity']:.1f} m2 per seat")
             if not inside(x, y, ring[n]):

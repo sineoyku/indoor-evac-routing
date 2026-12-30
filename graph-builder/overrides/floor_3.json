@@ -1,0 +1,29 @@
+{
+  "skip_rooms": [
+    {
+      "label": "M303",
+      "at": [18.15, 37.9],
+      "reason": "21-seat room in the north-east. Not one of the app's 35 classrooms, left out on purpose. The label repeats the code of the real 90-seat M303."
+    }
+  ],
+  "passages": {
+    "north": {
+      "width_m": 1.8,
+      "source": "Gap between the İÇ DUVAR wall ends at y = 35.7 (x = 12.29 to 14.09)"
+    },
+    "south": {
+      "width_m": 1.8,
+      "source": "Gap between the İÇ DUVAR wall ends at y = 5.2 (x = 12.29 to 14.09)"
+    }
+  },
+  "stair_access": {
+    "north": {
+      "width_m": 2.4,
+      "source": "Value already used by the app. Not measured"
+    },
+    "south": {
+      "width_m": 2.2,
+      "source": "Value already used by the app. Not measured"
+    }
+  }
+}

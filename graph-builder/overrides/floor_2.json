@@ -1,5 +1,5 @@
 {
-  "skip_rooms": {},
+  "skip_rooms": [],
   "passages": {
     "north": {
       "width_m": 1.8,
