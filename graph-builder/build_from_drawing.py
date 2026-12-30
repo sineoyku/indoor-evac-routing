@@ -12,7 +12,7 @@ Outputs:
 The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
 
 Usage:
-    python graph-builder/build_from_drawing.py 1 2 3 4
+    python graph-builder/build_from_drawing.py 1 2 3 4 5
 """
 from __future__ import annotations
 
@@ -33,8 +33,9 @@ from capacities import add_capacities, load_graph, save_graph  # noqa: E402
 CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
 CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
 GEOJSON_DIR = REPO_ROOT / "data" / "floors"
-SUPPORTED_FLOORS = (1, 2, 3, 4)
-SEAT_AREA_M2 = (1.0, 3.0)     # plausible floor area per seat
+SUPPORTED_FLOORS = (1, 2, 3, 4, 5)
+SEAT_AREA_M2 = (0.9, 3.0)     # plausible floor area per seat (floor 5 is drawn at 1.0)
+MIN_STAIR_M = 3.0             # a two-flight staircase is larger than this both ways
 DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
 
 
@@ -163,6 +164,9 @@ def check_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> li
                 if distance_to_ring(x, y, shape) > DOOR_TO_WALL_M:
                     problems.append(f"{n} is not next to {name}")
     for side in ("north", "south"):
+        x1, y1, x2, y2 = drawing["stairs"][side]
+        if min(x2 - x1, y2 - y1) < MIN_STAIR_M:
+            problems.append(f"S_{side}_F{floor} is only {x2 - x1:.1f} x {y2 - y1:.1f} m")
         for other in (floor - 1, floor + 1):
             a, b = f"S_{side}_F{floor}", f"S_{side}_F{other}"
             if 0 <= other <= 5 and not (G.has_edge(a, b) and G.has_edge(b, a)):

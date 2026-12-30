@@ -258,12 +258,16 @@ def extract(dxf: str, floor: int) -> dict:
         edges = np.flatnonzero(np.diff(np.concatenate(([0], mask[i].astype(int), [0]))))
         a, b = max(zip(edges[::2], edges[1::2]), key=lambda s: s[1] - s[0])
         spans[y0 + i * CELL] = (x0 + a * CELL, x0 + b * CELL)
-    room_y = [p[1] for r in rooms.values() if len(r["doors"]) == 2 for p in r["polygon"]]
+    lift_x = LIFT_CORNER[0]
+    room_y = [p[1] for r in rooms.values() if r["x"] < lift_x for p in r["polygon"]]
     inner = [s for y, s in spans.items() if min(room_y) + 1 < y < max(room_y) - 1]
     west, east = (float(np.median([s[k] for s in inner])) for k in (0, 1))
 
-    stair = [local(p) for e, v in layers.get("MERDİVEN", [])
-             if e.dxftype() not in TEXT + ("INSERT",) for p in v]
+    stair = []                                        # floor 5 draws the treads as blocks
+    for e, v in layers.get("MERDİVEN", []):
+        if e.dxftype() not in TEXT:
+            parts = explode(e) if e.dxftype() == "INSERT" else [v]
+            stair += [local(p) for part in parts for p in part]
     equipment = []
     for e, v in layers.get("Yangın Donanımı", []):
         if e.dxftype() in EQUIPMENT:
@@ -283,7 +287,8 @@ def extract(dxf: str, floor: int) -> dict:
             "polygon": polygon(mask, [s for s in swings if west < s.centroid.x < east]),
         },
         "stairs": {
-            "north": bbox([p for p in stair if p[1] > 30 and p[0] < 9]),
+            # Up to the lift wall: floor 5 also has a ship's ladder north of it.
+            "north": bbox([p for p in stair if 30 < p[1] < LIFT_CORNER[1] + 0.1 and p[0] < 9]),
             "south": bbox([p for p in stair if p[1] < 7 and p[0] < 9]),
         },
         "lift": bbox([local(p) for p in lift]),

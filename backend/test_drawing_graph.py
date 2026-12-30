@@ -46,9 +46,18 @@ def test_both_directions_of_a_passage_match(built):
 @pytest.mark.parametrize("floor", FLOORS)
 def test_corridor_narrows_before_the_stair_halls(built, floor):
     _, G, _ = built
-    assert G.edges[f"c{floor}_2", centre_node(floor)]["width"] == pytest.approx(3.8, abs=0.1)
-    assert G.edges[f"c{floor}_1", f"c{floor}_n"]["width"] == 1.8
-    assert G.edges[f"c{floor}_5", f"c{floor}_s"]["width"] == 1.8
+    middle, north, south = (3.0, 2.0, 2.1) if floor == 5 else (3.8, 1.8, 1.8)
+    assert G.edges[f"c{floor}_2", centre_node(floor)]["width"] == pytest.approx(middle, abs=0.1)
+    assert G.edges[f"c{floor}_1", f"c{floor}_n"]["width"] == north
+    assert G.edges[f"c{floor}_5", f"c{floor}_s"]["width"] == south
+
+
+def test_floor_5_doors_use_the_drawn_leaf(built):
+    """Floor 5 has no door tags, so the width is the leaf, not the 1.00 m wall opening."""
+    _, G, _ = built
+    widths = {n: d["width"] for n, d in G.nodes(data=True) if d["floor"] == 5 and d["type"] == "door"}
+    assert widths.pop("d_M510") == 0.99
+    assert set(widths.values()) == {0.9}
 
 
 @pytest.mark.parametrize("floor", FLOORS)
@@ -86,3 +95,12 @@ def test_skipping_a_room_that_is_not_there_fails():
     overrides = {"skip_rooms": [{"label": "M303", "at": [0.0, 0.0]}]}
     with pytest.raises(ValueError, match="skip_rooms"):
         bfd.used_rooms(drawing, overrides)
+
+
+def test_check_floor_reports_a_collapsed_staircase(built):
+    _, G, _ = built
+    drawing, overrides = bfd.read("extracted", 5), bfd.read("overrides", 5)
+    x1, y1, _, y2 = drawing["stairs"]["north"]
+    drawing["stairs"]["north"] = [x1, y1, x1, y2]
+    problems = bfd.check_floor(G, 5, drawing, overrides)
+    assert len(problems) == 1 and problems[0].startswith("S_north_F5 is only 0.0 x")
