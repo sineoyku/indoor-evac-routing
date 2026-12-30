@@ -1,0 +1,227 @@
+"""Build a graph for review from the drawing, floor by floor.
+
+Step 2 of the drawing pipeline. Reads `extracted/floor_N.json` (geometry) and
+`overrides/floor_N.json` (facts entered by hand) and replaces only those floors in
+the current app graph. Node IDs and connections stay the same; positions, lengths
+and widths come from the drawing. Room capacities stay the app's own.
+
+Outputs:
+    data/floors/floor_N.geojson                     map shapes for one floor
+    graph-builder/candidate/m_block_graph.json      full graph for review
+
+The app's graph (`data/m_block_graph.json` and its mobile copy) is never written.
+
+Usage:
+    python graph-builder/build_from_drawing.py 4
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import networkx as nx
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent
+sys.path.insert(0, str(SCRIPT_DIR))
+
+from capacities import add_capacities, load_graph, save_graph  # noqa: E402
+
+CURRENT_GRAPH = REPO_ROOT / "data" / "m_block_graph.json"
+CANDIDATE_GRAPH = SCRIPT_DIR / "candidate" / "m_block_graph.json"
+GEOJSON_DIR = REPO_ROOT / "data" / "floors"
+SUPPORTED_FLOORS = (4,)
+SEAT_AREA_M2 = (1.0, 3.0)     # plausible floor area per seat
+DOOR_TO_WALL_M = 0.6          # a door node sits on the wall, just outside the room polygon
+
+
+def read(folder: str, floor: int) -> dict:
+    return json.loads((SCRIPT_DIR / folder / f"floor_{floor}.json").read_text(encoding="utf-8"))
+
+
+def box_of(ring):
+    xs, ys = zip(*ring)
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def centre(box):
+    return round((box[0] + box[2]) / 2, 2), round((box[1] + box[3]) / 2, 2)
+
+
+def distance_to_box(x, y, box):
+    return math.hypot(max(box[0] - x, 0, x - box[2]), max(box[1] - y, 0, y - box[3]))
+
+
+def inside(x, y, ring):
+    hit = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            hit = not hit
+    return hit
+
+
+def distance_to_ring(x, y, ring):
+    best = math.inf
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        size = (x2 - x1) ** 2 + (y2 - y1) ** 2
+        t = max(0, min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / size)) if size else 0
+        best = min(best, math.hypot(x - x1 - t * (x2 - x1), y - y1 - t * (y2 - y1)))
+    return best
+
+
+def used_rooms(drawing, overrides):
+    return [r for r in drawing["rooms"] if r["code"] not in overrides["skip_rooms"]]
+
+
+def replace_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> None:
+    """Move one floor of G onto the drawing. Adds and removes no node or edge."""
+    corridor = drawing["corridor"]
+    mid_x = round((corridor["west_x"] + corridor["east_x"]) / 2, 2)
+    corridor_width = round(corridor["east_x"] - corridor["west_x"], 2)
+    north, south = f"c{floor}_n", f"c{floor}_s"
+
+    rooms = used_rooms(drawing, overrides)
+    codes = [r["code"] for r in rooms]
+    in_app = sorted(n for n, d in G.nodes(data=True) if d["floor"] == floor and d["type"] == "room")
+    if sorted(codes) != in_app:
+        raise ValueError(f"floor {floor}: drawing has {sorted(codes)}, app has {in_app}")
+
+    for r in rooms:
+        doors = sorted((n for n in G.successors(r["code"])), key=lambda n: -G.nodes[n]["y"])
+        if len(doors) != len(r["doors"]):
+            raise ValueError(f"{r['code']}: {len(r['doors'])} doors drawn, app has {len(doors)}")
+        G.nodes[r["code"]].update(x=r["x"], y=r["y"], box=box_of(r["polygon"]))
+        for node, door in zip(doors, r["doors"]):
+            if not door["opens_to_corridor"]:
+                raise ValueError(f"{node} does not open to the corridor")
+            G.nodes[node].update(x=door["x"], y=door["y"], width=door["tag_width_m"] or door["leaf_m"])
+
+    for side, end in (("north", north), ("south", south)):
+        box = drawing["stairs"][side]
+        x, y = centre(box)
+        G.nodes[f"S_{side}_F{floor}"].update(x=x, y=y, box=box)
+        G.nodes[end].update(x=mid_x, y=y)
+    x, y = centre(drawing["lift"])
+    G.nodes[f"Elev_F{floor}"].update(x=x, y=y, box=drawing["lift"])
+
+    # Corridor nodes between the halls sit level with the doors they serve.
+    for n, d in G.nodes(data=True):
+        if d["floor"] == floor and d["type"] == "corridor" and n not in (north, south):
+            ys = [G.nodes[m]["y"] for m in G.successors(n) if G.nodes[m]["type"] == "door"]
+            d.update(x=mid_x, y=round(sum(ys) / len(ys), 2))
+
+    for u, v, e in G.edges(data=True):
+        a, b = G.nodes[u], G.nodes[v]
+        if a["floor"] != floor or b["floor"] != floor:
+            continue                                  # flights between floors are not redrawn
+        kinds = {a["type"], b["type"]}
+        if kinds & {"stair", "elevator"}:             # walk to the edge of the stairs, not the middle
+            core, other = (a, b) if a["type"] in ("stair", "elevator") else (b, a)
+            length = distance_to_box(other["x"], other["y"], core["box"])
+        else:
+            length = math.dist((a["x"], a["y"]), (b["x"], b["y"]))
+        e["length"] = round(max(1.0, length), 2)
+        if kinds == {"corridor"}:
+            side = "north" if north in (u, v) else "south" if south in (u, v) else None
+            e["width"] = overrides["passages"][side]["width_m"] if side else corridor_width
+        elif kinds == {"corridor", "stair"}:
+            side = "north" if north in (u, v) else "south"
+            e["width"] = overrides["stair_access"][side]["width_m"]
+
+
+def check_floor(G: nx.DiGraph, floor: int, drawing: dict, overrides: dict) -> list[str]:
+    """Return the problems found on one rebuilt floor (empty list = fine)."""
+    problems = []
+    ring = {r["code"]: r["polygon"] for r in used_rooms(drawing, overrides)}
+    corridor = drawing["corridor"]["polygon"]
+    for n, d in G.nodes(data=True):
+        if d["floor"] != floor:
+            continue
+        x, y = d["x"], d["y"]
+        if d["type"] == "room":
+            area = next(r["area_m2"] for r in drawing["rooms"] if r["code"] == n)
+            if not SEAT_AREA_M2[0] <= area / d["capacity"] <= SEAT_AREA_M2[1]:
+                problems.append(f"{n}: {area / d['capacity']:.1f} m2 per seat")
+            if not inside(x, y, ring[n]):
+                problems.append(f"{n} is outside its room")
+        elif d["type"] == "corridor" and not inside(x, y, corridor):
+            problems.append(f"{n} is outside the corridor")
+        elif d["type"] == "door":
+            room = next(m for m in G.successors(n) if G.nodes[m]["type"] == "room")
+            for name, shape in ((room, ring[room]), ("the corridor", corridor)):
+                if distance_to_ring(x, y, shape) > DOOR_TO_WALL_M:
+                    problems.append(f"{n} is not next to {name}")
+    for side in ("north", "south"):
+        for other in (floor - 1, floor + 1):
+            a, b = f"S_{side}_F{floor}", f"S_{side}_F{other}"
+            if 0 <= other <= 5 and not (G.has_edge(a, b) and G.has_edge(b, a)):
+                problems.append(f"{a} is not linked to {b}")
+    return problems
+
+
+def floor_geojson(floor: int, drawing: dict, overrides: dict, G: nx.DiGraph) -> dict:
+    """Map shapes in local metres (not longitude/latitude), with the graph's node IDs."""
+    def feature(kind, geometry, **properties):
+        return {"type": "Feature", "properties": {"kind": kind, "floor": floor, **properties},
+                "geometry": geometry}
+
+    def area(ring):
+        return {"type": "Polygon", "coordinates": [ring]}
+
+    def rectangle(b):
+        return area([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]])
+
+    def point(x, y):
+        return {"type": "Point", "coordinates": [x, y]}
+
+    features = [feature("corridor", area(drawing["corridor"]["polygon"]))]
+    features += [feature("room", area(r["polygon"]), id=r["code"])
+                 for r in used_rooms(drawing, overrides)]
+    features += [feature("stair", rectangle(drawing["stairs"][s]), id=f"S_{s}_F{floor}")
+                 for s in ("north", "south")]
+    features.append(feature("elevator", rectangle(drawing["lift"]), id=f"Elev_F{floor}"))
+    features += [feature("door", point(d["x"], d["y"]), id=n, width_m=d["width"])
+                 for n, d in G.nodes(data=True) if d["floor"] == floor and d["type"] == "door"]
+    features += [feature(e["kind"], point(e["x"], e["y"])) for e in drawing["fire_equipment"]]
+    return {"type": "FeatureCollection", "name": f"m_block_floor_{floor}",
+            "coordinate_frame": "local metres, x east, y north", "features": features}
+
+
+def build(floors) -> tuple[nx.DiGraph, dict[int, dict]]:
+    G, shapes = load_graph(CURRENT_GRAPH), {}
+    for floor in floors:
+        if floor not in SUPPORTED_FLOORS:
+            raise ValueError(f"floor {floor} is not ready yet; supported: {SUPPORTED_FLOORS}")
+        drawing, overrides = read("extracted", floor), read("overrides", floor)
+        replace_floor(G, floor, drawing, overrides)
+        problems = check_floor(G, floor, drawing, overrides)
+        if problems:
+            raise ValueError(f"floor {floor}: " + "; ".join(problems))
+        shapes[floor] = floor_geojson(floor, drawing, overrides, G)
+    add_capacities(G)
+    G.graph["floors_from_drawing"] = sorted(floors)
+    return G, shapes
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("floors", type=int, nargs="+")
+    G, shapes = build(ap.parse_args().floors)
+    CANDIDATE_GRAPH.parent.mkdir(exist_ok=True)
+    save_graph(G, CANDIDATE_GRAPH)
+    print(f"wrote {CANDIDATE_GRAPH}")
+    GEOJSON_DIR.mkdir(exist_ok=True)
+    for floor, data in shapes.items():
+        out = GEOJSON_DIR / f"floor_{floor}.geojson"
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {out} ({len(data['features'])} shapes)")
+
+    from build_m_block_graph import validate_m_block_graph
+    validate_m_block_graph(CANDIDATE_GRAPH)
+
+
+if __name__ == "__main__":
+    main()

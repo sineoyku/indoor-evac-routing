@@ -28,3 +28,10 @@ Desktop.ini
 *.log
 *.tmp
 *.bak
+
+# Architectural drawings (large, not ours to publish)
+*.dwg
+*.dxf
+
+# Graphs built for review, regenerate with graph-builder/build_from_drawing.py
+graph-builder/candidate/

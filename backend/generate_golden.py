@@ -76,9 +76,14 @@ def _get(client: TestClient, url: str, params: Dict[str, Any]) -> dict:
     return response.json()
 
 
-def run_scenario(name: str, overrides: Dict[str, Any], hazards: List[Hazard]) -> dict:
+def run_scenario(
+    name: str,
+    overrides: Dict[str, Any],
+    hazards: List[Hazard],
+    graph_path: Path = DEFAULT_GRAPH_PATH,
+) -> dict:
     config = BackendConfig.load(
-        graph_path=DEFAULT_GRAPH_PATH, bundle_path=LOCAL_BUNDLE_BACKUP_PATH
+        graph_path=graph_path, bundle_path=LOCAL_BUNDLE_BACKUP_PATH
     )
     client = TestClient(create_app(config=config, clock=lambda: 1_700_000_000.0))
 

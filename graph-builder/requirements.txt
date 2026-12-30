@@ -1,0 +1,5 @@
+# Only for extract_dxf.py. build_from_drawing.py and compare_graphs.py need networkx.
+ezdxf>=1.4
+numpy>=2.0
+scipy>=1.14
+shapely>=2.0
